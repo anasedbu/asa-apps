@@ -233,6 +233,8 @@ function canSee(a) {
   if (ASACloud.isAdmin()) return true;
   return !!a.link && ASACloud.hasTool(TILE_TOOL[a.link] || '');
 }
+// The admin sees the Team group as "Local Team"; everyone else just "Team".
+const groupName = g => g === "Team" && ASACloud.isAdmin() ? "Local Team" : g;
 const groupsAll = [...new Set(APPS.map(a => a.group))];
 let groups = groupsAll;
 let active = 'All';
@@ -246,7 +248,7 @@ function render(){
     const items = APPS.filter(a => a.group === g && canSee(a) && (!q || (a.name+' '+a.about+' '+a.group).toLowerCase().includes(q)));
     if (!items.length) continue;
     shown += items.length;
-    html += `<section><h2>${esc(g)}</h2><div class="grid">` + items.map(a => a.link
+    html += `<section><h2>${esc(groupName(g))}</h2><div class="grid">` + items.map(a => a.link
       ? `<a class="app" href="${esc(a.link)}"><div class="ico">${svg(a.icon)}</div><div><h3>${esc(a.name)}</h3><p>${esc(a.about)}</p>${a.store ? `<span class="badge store">${esc(a.store)}</span>` : ''}</div>${arrow}</a>`
       : `<div class="app soon"><div class="ico">${svg(a.icon)}</div><div><h3>${esc(a.name)}</h3><p>${esc(a.about)}</p><span class="badge">Coming soon</span></div></div>`
     ).join('') + `</div></section>`;
@@ -257,7 +259,7 @@ function render(){
 
 function chips(){
   document.getElementById('chips').innerHTML = ['All', ...groups]
-    .map(g => `<button class="chip${g===active?' on':''}" data-g="${esc(g)}">${esc(g)}</button>`).join('');
+    .map(g => `<button class="chip${g===active?' on':''}" data-g="${esc(g)}">${esc(groupName(g))}</button>`).join('');
 }
 document.getElementById('chips').addEventListener('click', e => {
   const b = e.target.closest('.chip'); if (!b) return;
