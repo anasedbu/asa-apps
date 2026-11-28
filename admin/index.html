@@ -127,21 +127,21 @@ function renderPeople(msg) {
 
     <h2 style="font-size:19px;margin-top:18px">Approved people</h2>
     ${active.length ? `<div class="grid-wrap"><table class="access">
-      <thead><tr><th>Person</th>${TOOLS.map(t => `<th class="tool">${esc(t.name)}</th>`).join('')}<th class="tool">MT: edit contracts</th><th></th></tr></thead>
+      <thead><tr><th>Person</th>${TOOLS.map(t => `<th class="tool">${esc(t.name)}</th>`).join('')}<th class="tool">MT: edit contracts</th></tr></thead>
       <tbody>${active.map(p => {
         const tools = p.tools || {};
         return `<tr class="${p.disabled ? 'blocked' : ''}">
-          <td><b>${esc(p.name)}</b><br><small>${p.disabled ? 'Turned off' : p.mustChange ? 'Temporary password' : 'Active'}</small></td>
+          <td style="min-width:190px"><b>${esc(p.name)}</b><br><small>${p.disabled ? 'Turned off' : p.mustChange ? 'Temporary password' : 'Active'}</small>
+            <div class="acts" style="margin-top:8px">
+              <button onclick="resetPw('${esc(p.username)}')">Reset password</button>
+              ${p.disabled ? `<button onclick="toggle('${esc(p.username)}', false)">Turn on</button>`
+                           : `<button class="danger" onclick="toggle('${esc(p.username)}', true)">Turn off</button>`}
+              <button class="danger" onclick="deleteP('${esc(p.username)}')">Delete</button>
+            </div></td>
           ${TOOLS.map(t => `<td class="tick"><input type="checkbox" ${tools[t.id] ? 'checked' : ''} ${p.disabled ? 'disabled' : ''}
               onchange="setTool('${esc(p.username)}', '${t.id}', this.checked)" title="${esc(t.name)}"></td>`).join('')}
           <td class="tick"><input type="checkbox" ${p.mtEdit ? 'checked' : ''} ${p.disabled || !tools['material-tracker'] ? 'disabled' : ''}
-              onchange="setMtEdit('${esc(p.username)}', this.checked)" title="May change contract details in the Material Tracker"></td>
-          <td><div class="acts" style="flex-wrap:nowrap">
-            <button onclick="resetPw('${esc(p.username)}')">Reset password</button>
-            ${p.disabled ? `<button onclick="toggle('${esc(p.username)}', false)">Turn on</button>`
-                         : `<button class="danger" onclick="toggle('${esc(p.username)}', true)">Turn off</button>`}
-            <button class="danger" onclick="deleteP('${esc(p.username)}')">Delete</button>
-          </div></td></tr>`;
+              onchange="setMtEdit('${esc(p.username)}', this.checked)" title="May change contract details in the Material Tracker"></td></tr>`;
       }).join('')}</tbody></table></div>` : '<p class="hint">Nobody approved yet.</p>'}`;
 }
 
