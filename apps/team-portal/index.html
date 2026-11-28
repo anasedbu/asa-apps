@@ -1,0 +1,717 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#262262">
+<meta name="robots" content="noindex">
+<title>ASA Team Portal</title>
+<link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Bebas+Neue&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="../../shared/asa-config.js"></script>
+<script src="../../shared/asa-cloud.js"></script>
+<script src="../../shared/asa-gate.js" data-app="team-portal"></script>
+<style>
+:root{
+  --navy:#262262; --grey:#E2E2E2; --bg:#F3F3F5; --card:#fff; --ink:#1C1B3A; --muted:#6E6D88;
+  --line:#E2E2E2; --soft:#F6F6F9; --danger:#B42318; --danger-bg:#FDECEA; --ok:#1F7A4D; --ok-bg:#E6F4EC; --warn:#9A5B00; --warn-bg:#FFF3DC;
+  --radius:14px; --display:'Bebas Neue','Arial Narrow',Impact,sans-serif; --body:'Barlow',system-ui,-apple-system,'Segoe UI',Arial,sans-serif;
+}
+html[lang=ar]{--display:'IBM Plex Sans Arabic',system-ui,sans-serif;--body:'IBM Plex Sans Arabic','Barlow',system-ui,sans-serif}
+html[lang=ar] h2,html[lang=ar] .brand b{font-weight:700;letter-spacing:0}
+html[lang=ar] h2{font-size:24px}
+html[lang=ar] .brand b{font-size:21px}
+*{box-sizing:border-box} html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:400 15px/1.45 var(--body);-webkit-font-smoothing:antialiased;padding-bottom:50px}
+button,input,select,textarea{font:inherit;color:inherit} button{cursor:pointer} button[disabled]{opacity:.6;cursor:wait}
+.top{background:var(--navy);color:var(--grey)}
+.top-in{max-width:1080px;margin:0 auto;padding:14px 16px;display:flex;align-items:center;gap:14px}
+.mark{height:34px;width:auto;filter:invert(.89);flex:none}
+.brand b{display:block;font:400 26px/1.1 var(--display);letter-spacing:.04em;color:#fff}
+.brand small{font:400 13px/1 'Bebas Neue',Impact,sans-serif;letter-spacing:.12em;opacity:.75}
+.who{margin-inline-start:auto;font-size:13px;opacity:.9;text-align:end}
+.home{color:var(--grey);opacity:.8;font-size:13px;text-decoration:none;white-space:nowrap}
+.lang{display:inline-flex;background:rgba(255,255,255,.1);border-radius:8px;padding:2px;flex:none}
+.lang button{border:0;background:transparent;color:var(--grey);font:600 12px 'Barlow',sans-serif;padding:5px 9px;border-radius:6px;opacity:.75}
+.lang button.on{background:#fff;color:var(--navy);opacity:1}
+@media (max-width:560px){.who small{display:none}.brand small{display:none}}
+.tabs{max-width:1080px;margin:0 auto;padding:0 16px;display:flex;gap:4px;overflow-x:auto}
+.tabs button{background:transparent;border:0;color:var(--grey);opacity:.7;padding:12px 14px 11px;font-weight:600;font-size:15px;border-bottom:3px solid transparent;white-space:nowrap}
+.tabs button.on{opacity:1;color:#fff;border-bottom-color:#fff}
+main{max-width:1080px;margin:0 auto;padding:20px 16px 60px}
+h2{font:400 30px/1.1 var(--display);letter-spacing:.04em;color:var(--navy);margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 18px;font-size:14px}
+.card{background:var(--card);border-radius:var(--radius);padding:18px;box-shadow:0 1px 2px rgba(0,0,0,.05);margin-bottom:14px}
+.card h3{margin:0 0 10px;font-size:16px;font-weight:600}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.btn{border:0;background:var(--navy);color:#fff;border-radius:10px;padding:10px 16px;font-weight:600}
+.btn.alt{background:var(--grey);color:var(--navy)}
+.btn.sm{padding:6px 11px;font-size:13px;border-radius:8px}
+.btn.danger{background:transparent;color:var(--danger);padding:6px 8px}
+input[type=text],select{border:1px solid #d3d3dc;border-radius:10px;padding:10px 12px;outline:0;background:#fff;min-width:0}
+input[type=text]:focus,select:focus{border-color:var(--navy);box-shadow:0 0 0 3px rgba(38,34,98,.12)}
+.grow{flex:1 1 220px}
+.pill{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:3px 10px;white-space:nowrap}
+.pill.ok{background:var(--ok-bg);color:var(--ok)} .pill.warn{background:var(--warn-bg);color:var(--warn)} .pill.bad{background:var(--danger-bg);color:var(--danger)} .pill.mute{background:var(--soft);color:var(--muted)}
+.progress{height:8px;background:var(--soft);border-radius:99px;overflow:hidden;margin:6px 0 14px}
+.progress i{display:block;height:100%;background:var(--ok);border-radius:99px;transition:width .2s}
+.task{display:flex;gap:12px;align-items:flex-start;padding:12px 4px;border-top:1px solid var(--line)}
+.task:first-of-type{border-top:0}
+.task input{width:20px;height:20px;margin-top:1px;accent-color:var(--navy);flex:none}
+.task .t{flex:1;min-width:0} .task.done .t b{text-decoration:line-through;color:var(--muted)}
+.task small{display:block;color:var(--muted);font-size:13px}
+.task .btn.sm{flex:none}
+.deadline{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.count{font:400 40px/1 'Bebas Neue',Impact,sans-serif;color:var(--navy);letter-spacing:.03em}
+.drop{display:block;width:100%;border:2px dashed #c9c7e3;background:var(--soft);border-radius:12px;padding:26px;text-align:center;color:var(--muted);cursor:pointer}
+.drop b{display:block;color:var(--navy);font-size:16px;margin-bottom:4px}
+.drop.over{border-color:var(--navy);background:#ecebf7}
+.file{display:flex;gap:12px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:12px;flex-wrap:wrap}
+.file .ic{width:40px;height:46px;border-radius:6px;background:var(--danger-bg);color:var(--danger);display:grid;place-items:center;font-weight:600;font-size:12px;flex:none}
+.file .t{flex:1;min-width:140px} .file .t b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .file small{color:var(--muted)}
+.legend{display:flex;gap:14px;font-size:13px;color:var(--muted);align-items:center;flex-wrap:wrap}
+.sw{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-inline-end:5px;border:1px solid var(--line)}
+.grid-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:12px}
+.grid{display:grid;grid-template-columns:62px repeat(6,minmax(58px,1fr));gap:3px;min-width:420px;user-select:none;-webkit-user-select:none;touch-action:none}
+.grid.view{touch-action:auto}
+.grid .h{font-size:12px;font-weight:600;text-align:center;padding:4px 0 6px;color:var(--navy)} .grid .h small{display:block;font-weight:400;color:var(--muted)}
+.grid .tm{font-size:11.5px;color:var(--muted);text-align:end;padding-inline-end:6px;line-height:28px;white-space:nowrap}
+.cell{height:28px;border-radius:5px;background:var(--soft);border:1px solid #ececf2}
+.cell.free{background:var(--ok);border-color:var(--ok)}
+.cell.heat{display:grid;place-items:center;font-size:11px;font-weight:600;color:#fff;border:0}
+.people{display:grid;grid-template-columns:250px 1fr;gap:14px;align-items:start}
+@media (max-width:720px){.people{grid-template-columns:1fr}}
+.plist button.p{display:flex;width:100%;justify-content:space-between;align-items:center;gap:8px;text-align:start;border:0;background:transparent;padding:10px 12px;border-radius:10px;font-weight:500}
+.plist button.p.on{background:#ecebf7;color:var(--navy);font-weight:600}
+.plist small{color:var(--muted);font-weight:400}
+.plist select{width:100%}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:start;padding:10px 8px;border-top:1px solid var(--line);vertical-align:middle}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);border-top:0}
+html[lang=ar] th{letter-spacing:0}
+.tbl{overflow-x:auto}
+.empty{color:var(--muted);text-align:center;padding:24px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:calc(100% - 32px);z-index:2147482100}
+.toast.on{opacity:1}
+.note{background:var(--soft);border-radius:10px;padding:10px 12px;font-size:13px;color:var(--muted)}
+.wk{min-width:170px;text-align:center}
+.tform{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+@media (max-width:560px){.tform{grid-template-columns:1fr}}
+.tform label span{display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin-bottom:3px}
+.tform input{width:100%}
+.seg{display:inline-flex;background:var(--soft);border-radius:10px;padding:3px}
+.seg button{border:0;background:transparent;padding:6px 12px;border-radius:8px;font-size:13px;font-weight:600;color:var(--muted)}
+.seg button.on{background:#fff;color:var(--navy);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.saved{font-size:13px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <img src="../../assets/asa-mark.svg" alt="ASA" class="mark">
+    <div class="brand"><b id="brandName">Team Portal</b><small>Al Sahlawi Aluminum</small></div>
+    <div class="who" id="who"></div>
+    <a class="home" id="homeLink" href="../../index.html" hidden></a>
+    <div class="lang" dir="ltr"><button data-lang="en">EN</button><button data-lang="ar">AR</button></div>
+  </div>
+  <nav class="tabs" id="tabs"></nav>
+</header>
+<main id="app"></main>
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================================
+   ASA TEAM PORTAL
+   Only the people the admin picks (tool tick "team-portal") can open it.
+   Employees:  To-Do (their own list for this week) · Weekly Report (PDF,
+               due end of Monday) · Schedule (free hours, Sat → Thu).
+   Admin:      who has access · each person's list per week · rubric PDF ·
+               every report · everyone's free time.
+   Weeks run Saturday → Thursday (Friday off), in UAE time.
+   Cloud: apps/tp-data/
+     todos/{week}_{user}       the admin's list for that person and week
+     checks/{week}_{user}      which tasks the person ticked
+     reports/{week}_{user}     report details; the PDF in reportpdf/{week}_{user}_{n}
+     schedules/{week}_{user}   free hours, e.g. ["0-9","0-10"] = Sat 9–11
+     settings/rubric           rubric details; the PDF in rubricpdf/rubric_{n}
+   A record holds at most ~1 MB, so PDFs are stored in pieces.
+   ========================================================================= */
+const C = ASACloud, V = 'tp-data', TOOL = 'team-portal', CHUNK = 900000, MAX_MB = 15;
+const DAY = 86400000, DXB = 4 * 3600000, TZ = 'Asia/Dubai';
+const HOURS = Array.from({ length: 12 }, (_, i) => 8 + i);   // blocks 8 AM … 7 PM (day ends 8 PM)
+
+/* ---------- words (English / Arabic) ---------- */
+const WORDS = {
+  en: {
+    brand: 'Team Portal', admin: 'Admin', week: 'Week', home: '← ASA Home', loading: 'Loading…',
+    tTodo: 'To-Do', tReport: 'Weekly Report', tSched: 'Schedule', tPeople: 'Employees & To-Dos', tReports: 'Weekly Reports', tScheds: 'Schedules',
+    todoTitle: 'My To-Do this week', todoSub: 'new list from the admin every Saturday', doneOf: (d, n) => `${d} of ${n} done`,
+    allDone: 'All done 🎉', noTasksEmp: 'No tasks yet. The admin will add them.',
+    repTitle: 'Weekly Report', repSub: 'Upload your report as a PDF by the end of Monday.', left: 'left', past: 'past the deadline',
+    due: d => `Due ${d}, 11:59 PM`, onTime: 'Submitted on time', late: 'Submitted late', notYet: 'Not submitted yet', overdue: 'Overdue',
+    rubric1: '1 · Rubric', fromAdmin: 'From the admin', open: 'Open', print: 'Print', printHint: 'Print it and use it to write your report.',
+    noRubric: 'The admin has not attached a rubric yet.', yourRep: '2 · Your report', uploaded: 'Uploaded', replace: 'Replace',
+    upload: '+ Upload report PDF', dropHint: 'Click to choose, or drop the PDF here', needPdf: 'Please choose a PDF file', submitted: 'Report submitted ✔',
+    tooBig: `This PDF is too big. The limit is ${MAX_MB} MB.`, uploading: (i, n) => `Uploading… ${i} / ${n}`, downloading: 'Opening PDF…',
+    lateWarn: 'The deadline has passed. If you upload now, the report is marked Late.',
+    schedTitle: 'My free time', schedSub: 'Friday is off. Tap or drag across the hours when you are free.',
+    free: 'Free', notFree: 'Not free', hoursFree: 'hours free', clear: 'Clear all', savedOk: 'Saved ✓', saving: 'Saving…',
+    peopleSub: 'These people see only the Team Portal when they log in, with no other ASA tools. Each one sees only their own to-do list.',
+    employees: 'Employees', giveAccess: '+ Give access to…', pickHint: 'Choose from the approved accounts and new sign-ups. You can also tick “Team Portal” on the Admin page.',
+    waiting: '(waiting for approval)', noPeople: 'Nobody has access yet. Choose someone above.',
+    alsoHas: (n, list) => `${n} also has: ${list}.\n\nPress OK to remove those, so they see only the Team Portal.\nPress Cancel to keep them.`,
+    confirmRemove: n => `Remove ${n}'s access to the Team Portal? Their lists, reports and schedules are kept.`,
+    todoFor: n => `${n}: to-do`, removeAccess: 'Remove access', thisWeek: 'This week', nextWeek: 'Next week', lastWeek: 'Last week',
+    copyPrev: 'Copy previous week', add: 'Add', sDone: 'Done', sOpen: 'Open', noTasks: 'No tasks yet.',
+    weekNote: 'Each week has its own list. Use the arrows to prepare next week\'s list early, or to look back at earlier weeks.',
+    nowAccess: n => `${n} can now open the Team Portal`, removed: 'Access removed',
+    repsSub: (d, x) => `Due every Monday, 11:59 PM · this week: ${d} (${x})`, leftX: l => `${l} left`, closed: 'closed',
+    rubric: 'Rubric', everyone: 'Everyone sees this', remove: 'Remove', attach: '+ Attach rubric PDF', attachHint: 'Employees can open and print it',
+    attached: 'Rubric attached. Employees can print it.', confirmRubricDel: 'Remove the rubric? Employees will no longer see it.',
+    employee: 'Employee', status: 'Status', openPdf: 'Open PDF', earlier: 'Earlier weeks', noEarlier: 'No earlier reports yet.',
+    pOn: 'On time', pLate: 'Late', pMiss: 'Missing', pWait: 'Waiting',
+    schedsSub: 'when each employee said they are free', all: 'Everyone (overlap)', heat: 'Number = how many people are free · hover to see names',
+    hoursWeek: 'Hours free', total: 'Total', am: 'AM', pm: 'PM',
+    taskEn: 'Task in English', taskAr: 'Task in Arabic', noteEn: 'Note in English (optional)', noteAr: 'Note in Arabic (optional)',
+    translating: 'Translating…', trFail: 'Could not translate right now. Please type it yourself.', autoHint: 'Type in either language. The other one fills in by itself, and you can correct it before saving.',
+    saveTask: 'Save changes', cancel: 'Cancel', edit: 'Edit', needBoth: 'Please fill in the task in both languages.',
+    offline: 'The Team Portal needs the internet. Please connect and open it again.',
+    refused: 'The cloud refused this. The Team Portal cloud rules may not be set up yet.', failed: 'Something went wrong:'
+  },
+  ar: {
+    brand: 'بوابة الفريق', admin: 'المسؤول', week: 'الأسبوع', home: 'الرئيسية ←', loading: 'جارٍ التحميل…',
+    tTodo: 'المهام', tReport: 'التقرير الأسبوعي', tSched: 'الجدول', tPeople: 'الموظفون والمهام', tReports: 'التقارير الأسبوعية', tScheds: 'الجداول',
+    todoTitle: 'مهامي هذا الأسبوع', todoSub: 'قائمة جديدة من المسؤول كل يوم سبت', doneOf: (d, n) => `تم إنجاز ${d} من ${n}`,
+    allDone: 'تم إنجاز الكل 🎉', noTasksEmp: 'لا توجد مهام بعد. سيضيفها المسؤول.',
+    repTitle: 'التقرير الأسبوعي', repSub: 'ارفع تقريرك بصيغة PDF قبل نهاية يوم الاثنين.', left: 'متبقية', past: 'انتهى الموعد',
+    due: d => `آخر موعد: ${d}، الساعة 11:59 مساءً`, onTime: 'تم التسليم في الوقت', late: 'تم التسليم متأخراً', notYet: 'لم يتم التسليم بعد', overdue: 'متأخر',
+    rubric1: '1 · معايير التقييم', fromAdmin: 'من المسؤول', open: 'فتح', print: 'طباعة', printHint: 'اطبعها واستخدمها لكتابة تقريرك.',
+    noRubric: 'لم يرفق المسؤول معايير التقييم بعد.', yourRep: '2 · تقريرك', uploaded: 'تم الرفع', replace: 'استبدال',
+    upload: '+ رفع التقرير (PDF)', dropHint: 'اضغط للاختيار، أو اسحب الملف إلى هنا', needPdf: 'يرجى اختيار ملف PDF', submitted: 'تم تسليم التقرير ✔',
+    tooBig: `الملف كبير جداً. الحد الأقصى ${MAX_MB} ميغابايت.`, uploading: (i, n) => `جارٍ الرفع… ${i} / ${n}`, downloading: 'جارٍ فتح الملف…',
+    lateWarn: 'انتهى الموعد. إذا رفعت التقرير الآن فسيُسجَّل متأخراً.',
+    schedTitle: 'أوقات فراغي', schedSub: 'الجمعة عطلة. اضغط أو اسحب على الساعات التي تكون فيها متفرغاً.',
+    free: 'متفرغ', notFree: 'غير متفرغ', hoursFree: 'ساعات فراغ', clear: 'مسح الكل', savedOk: 'تم الحفظ ✓', saving: 'جارٍ الحفظ…',
+    peopleSub: 'هؤلاء الأشخاص يرون بوابة الفريق فقط عند تسجيل الدخول، دون أي أدوات أخرى. كل شخص يرى قائمة مهامه فقط.',
+    employees: 'الموظفون', giveAccess: '+ منح الوصول إلى…', pickHint: 'اختر من الحسابات المعتمدة والتسجيلات الجديدة. يمكنك أيضاً اختيار «Team Portal» في صفحة المسؤول.',
+    waiting: '(بانتظار الموافقة)', noPeople: 'لا أحد لديه وصول بعد. اختر شخصاً من الأعلى.',
+    alsoHas: (n, list) => `لدى ${n} أيضاً: ${list}.\n\nاضغط «موافق» لإزالتها، فلا يرى إلا بوابة الفريق.\nاضغط «إلغاء» للإبقاء عليها.`,
+    confirmRemove: n => `إزالة وصول ${n} إلى بوابة الفريق؟ ستبقى قوائمه وتقاريره وجداوله محفوظة.`,
+    todoFor: n => `مهام ${n}`, removeAccess: 'إزالة الوصول', thisWeek: 'هذا الأسبوع', nextWeek: 'الأسبوع القادم', lastWeek: 'الأسبوع الماضي',
+    copyPrev: 'نسخ الأسبوع السابق', add: 'إضافة', sDone: 'منجزة', sOpen: 'مفتوحة', noTasks: 'لا توجد مهام بعد.',
+    weekNote: 'لكل أسبوع قائمته الخاصة. استخدم الأسهم لتجهيز قائمة الأسبوع القادم مسبقاً، أو للاطلاع على الأسابيع السابقة.',
+    nowAccess: n => `يمكن لـ ${n} الآن فتح بوابة الفريق`, removed: 'تمت إزالة الوصول',
+    repsSub: (d, x) => `آخر موعد كل يوم اثنين الساعة 11:59 مساءً · هذا الأسبوع: ${d} (${x})`, leftX: l => `متبقي ${l}`, closed: 'مغلق',
+    rubric: 'معايير التقييم', everyone: 'يراها الجميع', remove: 'إزالة', attach: '+ إرفاق معايير التقييم (PDF)', attachHint: 'يمكن للموظفين فتحها وطباعتها',
+    attached: 'تم إرفاق معايير التقييم. يمكن للموظفين طباعتها.', confirmRubricDel: 'إزالة معايير التقييم؟ لن يراها الموظفون بعد الآن.',
+    employee: 'الموظف', status: 'الحالة', openPdf: 'فتح PDF', earlier: 'الأسابيع السابقة', noEarlier: 'لا توجد تقارير سابقة بعد.',
+    pOn: 'في الوقت', pLate: 'متأخر', pMiss: 'لم يُسلَّم', pWait: 'بانتظار التسليم',
+    schedsSub: 'أوقات فراغ كل موظف', all: 'الجميع (الأوقات المشتركة)', heat: 'الرقم = عدد المتفرغين · مرّر المؤشر لرؤية الأسماء',
+    hoursWeek: 'ساعات الفراغ', total: 'المجموع', am: 'ص', pm: 'م',
+    taskEn: 'المهمة بالإنجليزية', taskAr: 'المهمة بالعربية', noteEn: 'ملاحظة بالإنجليزية (اختياري)', noteAr: 'ملاحظة بالعربية (اختياري)',
+    translating: 'جارٍ الترجمة…', trFail: 'تعذرت الترجمة الآن. يرجى كتابتها يدوياً.', autoHint: 'اكتب بأي لغة، وستُملأ اللغة الأخرى تلقائياً، ويمكنك تصحيحها قبل الحفظ.',
+    saveTask: 'حفظ التعديلات', cancel: 'إلغاء', edit: 'تعديل', needBoth: 'يرجى كتابة المهمة باللغتين.',
+    offline: 'تحتاج بوابة الفريق إلى الإنترنت. يرجى الاتصال ثم فتحها مرة أخرى.',
+    refused: 'رفضت السحابة هذا الطلب. ربما لم يتم إعداد قواعد بوابة الفريق بعد.', failed: 'حدث خطأ:'
+  }
+};
+let LANG = 'en';
+try { LANG = localStorage.getItem('asa:tp:lang') === 'ar' ? 'ar' : 'en'; } catch (e) {}
+const t = (k, ...a) => { const v = WORDS[LANG][k]; return typeof v === 'function' ? v(...a) : v; };
+const LOC = () => LANG === 'ar' ? 'ar-AE-u-nu-latn' : 'en-GB';
+
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const kb = n => n > 1e6 ? (n / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1000)) + ' KB';
+const tx = v => !v ? '' : typeof v === 'string' ? v : (v[LANG] || v.en || v.ar || '');
+const isPdf = f => f && (/pdf$/i.test(f.type) || /\.pdf$/i.test(f.name));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+function toast(s) { const el = $('#toast'); el.textContent = s; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2800); }
+function oops(e) {
+  console.error(e);
+  toast(String(e && e.code).includes('permission-denied') ? t('refused') : t('failed') + ' ' + C.friendly(e));
+}
+
+/* ---------- weeks (UAE time): Saturday → Thursday, Friday off ---------- */
+function weekStart(ms = Date.now()) {
+  const d = new Date(ms + DXB), back = (d.getUTCDay() - 6 + 7) % 7;
+  return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - back) - DXB;
+}
+const WS0 = weekStart();
+const wsOf = off => WS0 + off * 7 * DAY;
+const keyOf = ws => new Date(ws + DXB).toISOString().slice(0, 10);
+const wsFromKey = k => { const [y, m, d] = k.split('-').map(Number); return Date.UTC(y, m - 1, d) - DXB; };
+const daysOf = ws => [0, 1, 2, 3, 4, 5].map(i => ws + i * DAY);
+const cutoff = ws => ws + 3 * DAY;                 // Tuesday 00:00 = the end of Monday
+const docId = (ws, u) => keyOf(ws) + '_' + u;
+const fmt = (ms, o) => new Date(ms).toLocaleDateString(LOC(), { timeZone: TZ, ...(o || { day: 'numeric', month: 'short' }) });
+const fmtDT = ms => new Date(ms).toLocaleString(LOC(), { timeZone: TZ, weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const LONG = { weekday: 'short', day: 'numeric', month: 'short' };
+const weekLabel = ws => `${fmt(ws, LONG)} – ${fmt(ws + 5 * DAY, LONG)}`;
+const hr = h => `${h > 12 ? h - 12 : h} ${h >= 12 ? t('pm') : t('am')}`;
+function left(ws = WS0) {
+  const ms = cutoff(ws) - Date.now(); if (ms <= 0) return null;
+  const d = Math.floor(ms / DAY), h = Math.floor(ms % DAY / 3600000), m = Math.floor(ms % 3600000 / 60000);
+  return d ? `${d}d ${h}h` : `${h}h ${m}m`;
+}
+// When a report arrived, by the cloud's clock (falls back to this device's clock while it is still saving).
+const arrived = r => { const d = C.toDate(r && r._at); return d ? d.getTime() : (r && r.ts) || 0; };
+const repState = (r, ws) => r ? (arrived(r) < cutoff(ws) ? 'on' : 'late') : (Date.now() < cutoff(ws) ? 'wait' : 'miss');
+
+/* ---------- PDFs in pieces ---------- */
+const toB64 = f => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(f); });
+async function putPdf(coll, base, file, extra, progress) {
+  const b64 = await toB64(file), n = Math.max(1, Math.ceil(b64.length / CHUNK));
+  for (let i = 0; i < n; i++) {
+    if (progress) progress(i + 1, n);
+    await C.put(V, coll, base + '_' + i, { ...extra, data: b64.slice(i * CHUNK, (i + 1) * CHUNK) });
+  }
+  return n;
+}
+async function getPdf(coll, base, n) {
+  const parts = await Promise.all(Array.from({ length: n || 1 }, (_, i) => C.get(V, coll, base + '_' + i)));
+  if (parts.some(p => !p)) throw new Error('Part of this PDF is missing in the cloud.');
+  const bin = Uint8Array.from(atob(parts.map(p => p.data).join('')), c => c.charCodeAt(0));
+  return new Blob([bin], { type: 'application/pdf' });
+}
+const MOBILE = /Android|iPhone|iPad/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+// Opens a PDF (or prints it). The window is opened first, so the browser doesn't block it as a pop-up.
+async function showPdf(load, print) {
+  const w = (!print || MOBILE) ? window.open('', '_blank') : null;
+  if (w) w.document.write(`<p style="font-family:sans-serif;padding:20px">${esc(t('downloading'))}</p>`);
+  else toast(t('downloading'));
+  try {
+    const url = URL.createObjectURL(await load());
+    if (w) { w.location.href = url; return; }
+    const f = document.createElement('iframe');
+    f.style.cssText = 'position:fixed;width:0;height:0;border:0;right:0;bottom:0';
+    f.onload = () => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { window.open(url, '_blank'); } };
+    f.src = url; document.body.appendChild(f);
+    setTimeout(() => f.remove(), 120000);
+  } catch (e) { if (w) w.close(); oops(e); }
+}
+function pickPdf(onFile) {
+  const i = document.createElement('input'); i.type = 'file'; i.accept = 'application/pdf,.pdf';
+  i.onchange = () => i.files[0] && onFile(i.files[0]); i.click();
+}
+function dropZone(el, onFile) {
+  el.onclick = () => pickPdf(onFile);
+  el.ondragover = e => { e.preventDefault(); el.classList.add('over'); };
+  el.ondragleave = () => el.classList.remove('over');
+  el.ondrop = e => { e.preventDefault(); el.classList.remove('over'); if (e.dataTransfer.files[0]) onFile(e.dataTransfer.files[0]); };
+}
+
+/* ---------- auto-translate: Google Translate first, MyMemory as a backup ---------- */
+async function translate(text, to) {
+  const from = to === 'ar' ? 'en' : 'ar';
+  try {
+    const r = await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=' + from + '&tl=' + to + '&dt=t&q=' + encodeURIComponent(text));
+    if (r.ok) { const j = await r.json(); const out = (j[0] || []).map(x => x[0]).join(''); if (out) return out; }
+  } catch (e) {}
+  const r2 = await fetch('https://api.mymemory.translated.net/get?langpair=' + from + '|' + to + '&q=' + encodeURIComponent(text));
+  const j2 = await r2.json(), out2 = j2 && j2.responseData && j2.responseData.translatedText;
+  if (!out2 || j2.responseStatus !== 200) throw new Error('no translation');
+  return out2;
+}
+
+/* =========================================================================
+   SHELL
+   ========================================================================= */
+let ME = null, ADMIN = false, TAB = '';
+function render() {
+  document.documentElement.lang = LANG; document.documentElement.dir = LANG === 'ar' ? 'rtl' : 'ltr';
+  document.querySelectorAll('[data-lang]').forEach(b => b.classList.toggle('on', b.dataset.lang === LANG));
+  $('#brandName').textContent = t('brand');
+  $('#homeLink').textContent = t('home');
+  if (!ME) return;
+  const tabs = ADMIN ? [['people', 'tPeople'], ['reports', 'tReports'], ['schedules', 'tScheds']]
+    : [['todo', 'tTodo'], ['report', 'tReport'], ['schedule', 'tSched']];
+  if (!tabs.some(x => x[0] === TAB)) TAB = tabs[0][0];
+  $('#tabs').innerHTML = tabs.map(([k, l]) => `<button data-tab="${k}" class="${k === TAB ? 'on' : ''}">${t(l)}</button>`).join('');
+  $('#tabs').querySelectorAll('button').forEach(b => b.onclick = () => { TAB = b.dataset.tab; try { sessionStorage.setItem('asa:tp:tab', TAB); } catch (e) {} render(); });
+  $('#who').innerHTML = `${esc(ME.name)}${ADMIN ? ' · ' + t('admin') : ''}<br><small>${t('week')}: ${weekLabel(WS0)}</small>`;
+  ({ todo: empTodo, report: empReport, schedule: empSchedule, people: adPeople, reports: adReports, schedules: adSchedules })[TAB]();
+}
+document.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => {
+  LANG = b.dataset.lang; try { localStorage.setItem('asa:tp:lang', LANG); } catch (e) {} render();
+});
+const loading = () => { $('#app').innerHTML = `<p class="sub">${t('loading')}</p>`; };
+const gridHead = ws => '<div></div>' + daysOf(ws).map(d => `<div class="h">${fmt(d, { weekday: 'short' })}<small>${fmt(d)}</small></div>`).join('');
+const pill = s => ({ on: `<span class="pill ok">${t('pOn')}</span>`, late: `<span class="pill warn">${t('pLate')}</span>`,
+  miss: `<span class="pill bad">${t('pMiss')}</span>`, wait: `<span class="pill mute">${t('pWait')}</span>` })[s];
+
+/* =========================================================================
+   EMPLOYEE
+   ========================================================================= */
+const E = { loaded: false, items: [], done: {}, report: null, rubric: null, schedOff: 0, sched: {} };
+async function loadEmp() {
+  const id = docId(WS0, ME.username);
+  const [td, ck, rp, rb] = await Promise.all([C.get(V, 'todos', id), C.get(V, 'checks', id), C.get(V, 'reports', id), C.get(V, 'settings', 'rubric')]);
+  E.items = (td && td.items) || []; E.done = (ck && ck.done) || {};
+  E.report = rp; E.rubric = rb && !rb.deleted ? rb : null; E.loaded = true;
+}
+
+function empTodo() {
+  const list = E.items, done = list.filter(x => E.done[x.id]).length;
+  $('#app').innerHTML = `<h2>${t('todoTitle')}</h2><p class="sub">${weekLabel(WS0)} · ${t('todoSub')}</p>
+    <div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${t('doneOf', done, list.length)}</h3>
+      ${done === list.length && list.length ? `<span class="pill ok">${t('allDone')}</span>` : ''}</div>
+      <div class="progress"><i style="width:${list.length ? done / list.length * 100 : 0}%"></i></div>
+      ${list.length ? list.map(x => `<label class="task ${E.done[x.id] ? 'done' : ''}"><input type="checkbox" data-id="${esc(x.id)}" ${E.done[x.id] ? 'checked' : ''}>
+        <span class="t"><b>${esc(tx(x.text))}</b>${tx(x.note) ? `<small>${esc(tx(x.note))}</small>` : ''}</span></label>`).join('')
+        : `<div class="empty">${t('noTasksEmp')}</div>`}
+    </div>`;
+  $('#app').querySelectorAll('.task input').forEach(c => c.onchange = async () => {
+    const before = { ...E.done };
+    if (c.checked) E.done[c.dataset.id] = true; else delete E.done[c.dataset.id];
+    empTodo();
+    try { await C.put(V, 'checks', docId(WS0, ME.username), { owner: ME.username, week: keyOf(WS0), done: E.done }); }
+    catch (e) { E.done = before; empTodo(); oops(e); }
+  });
+}
+
+function empReport() {
+  const r = E.report, l = left(), st = repState(r, WS0);
+  const status = { on: `<span class="pill ok">${t('onTime')}</span>`, late: `<span class="pill warn">${t('late')}</span>`,
+    wait: `<span class="pill mute">${t('notYet')}</span>`, miss: `<span class="pill bad">${t('overdue')}</span>` }[st];
+  $('#app').innerHTML = `<h2>${t('repTitle')}</h2><p class="sub">${t('repSub')}</p>
+    <div class="card deadline">
+      <div><div class="count" dir="ltr">${l || '0h 0m'}</div><small style="color:var(--muted)">${l ? t('left') : t('past')}</small></div>
+      <div style="flex:1"><b>${t('due', fmt(WS0 + 2 * DAY, { weekday: 'long', day: 'numeric', month: 'long' }))}</b><br>${status}</div>
+    </div>
+    <div class="card"><h3>${t('rubric1')}</h3>
+      ${E.rubric ? `<div class="file"><div class="ic">PDF</div><div class="t"><b dir="ltr">${esc(E.rubric.name)}</b><small>${t('fromAdmin')} · ${kb(E.rubric.size)}</small></div>
+        <button class="btn sm alt" id="rOpen">${t('open')}</button><button class="btn sm" id="rPrint">${t('print')}</button></div>
+        <p class="sub" style="margin:10px 0 0">${t('printHint')}</p>`
+        : `<div class="empty">${t('noRubric')}</div>`}
+    </div>
+    <div class="card"><h3>${t('yourRep')}</h3>
+      ${!l && !r ? `<p class="note" style="margin:0 0 10px">${t('lateWarn')}</p>` : ''}
+      ${r ? `<div class="file"><div class="ic">PDF</div><div class="t"><b dir="ltr">${esc(r.file || 'report.pdf')}</b><small>${t('uploaded')} ${fmtDT(arrived(r))} · ${kb(r.size)}</small></div>
+          <button class="btn sm alt" id="myOpen">${t('open')}</button><button class="btn sm alt" id="replace">${t('replace')}</button></div>`
+        : `<div class="drop" id="drop" role="button" tabindex="0"><b>${t('upload')}</b><span>${t('dropHint')}</span></div>`}
+      <p class="saved" id="upMsg" style="margin:8px 0 0"></p>
+    </div>`;
+  const take = async f => {
+    if (!isPdf(f)) return toast(t('needPdf'));
+    if (f.size > MAX_MB * 1e6) return toast(t('tooBig'));
+    const id = docId(WS0, ME.username), msg = $('#upMsg');
+    try {
+      const n = await putPdf('reportpdf', id, f, { owner: ME.username, week: keyOf(WS0) }, (i, m) => { msg.textContent = t('uploading', i, m); });
+      await C.put(V, 'reports', id, { owner: ME.username, name: ME.name, week: keyOf(WS0), file: f.name, size: f.size, chunks: n, ts: Date.now() });
+      E.report = await C.get(V, 'reports', id);
+      toast(t('submitted')); empReport();
+    } catch (e) { msg.textContent = ''; oops(e); }
+  };
+  if ($('#drop')) dropZone($('#drop'), take);
+  if ($('#replace')) $('#replace').onclick = () => pickPdf(take);
+  if ($('#myOpen')) $('#myOpen').onclick = () => showPdf(() => getPdf('reportpdf', docId(WS0, ME.username), r.chunks));
+  if ($('#rOpen')) {
+    $('#rOpen').onclick = () => showPdf(() => getPdf('rubricpdf', 'rubric', E.rubric.chunks));
+    $('#rPrint').onclick = () => showPdf(() => getPdf('rubricpdf', 'rubric', E.rubric.chunks), true);
+  }
+}
+
+async function empSchedule() {
+  const ws = wsOf(E.schedOff), id = docId(ws, ME.username);
+  if (!E.sched[id]) {
+    loading();
+    try { const d = await C.get(V, 'schedules', id); E.sched[id] = new Set((d && d.slots) || []); }
+    catch (e) { oops(e); return; }
+    if (TAB !== 'schedule') return;
+  }
+  const mine = E.sched[id];
+  $('#app').innerHTML = `<h2>${t('schedTitle')}</h2><p class="sub">${weekLabel(ws)} · ${t('schedSub')}</p>
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <div class="seg"><button data-off="0" class="${E.schedOff === 0 ? 'on' : ''}">${t('thisWeek')}</button><button data-off="1" class="${E.schedOff === 1 ? 'on' : ''}">${t('nextWeek')}</button></div>
+        <div class="row"><span class="saved" id="sv"></span><button class="btn sm alt" id="clear">${t('clear')}</button></div>
+      </div>
+      <div class="legend" style="margin-top:12px"><span><i class="sw" style="background:var(--ok)"></i>${t('free')}</span><span><i class="sw" style="background:var(--soft)"></i>${t('notFree')}</span><span><b id="hrs">${mine.size}</b> ${t('hoursFree')}</span></div>
+      <div class="grid-wrap"><div class="grid" id="grid">${gridHead(ws)}
+        ${HOURS.map(h => `<div class="tm">${hr(h)}</div>` + daysOf(ws).map((_, d) =>
+          `<div class="cell ${mine.has(d + '-' + h) ? 'free' : ''}" data-k="${d}-${h}"></div>`).join('')).join('')}
+      </div></div>
+    </div>`;
+  $('#app').querySelectorAll('[data-off]').forEach(b => b.onclick = () => { E.schedOff = +b.dataset.off; empSchedule(); });
+  let timer;
+  const save = () => {
+    $('#sv').textContent = t('saving'); clearTimeout(timer);
+    timer = setTimeout(async () => {
+      try { await C.put(V, 'schedules', id, { owner: ME.username, name: ME.name, week: keyOf(ws), slots: [...mine] }); const s = $('#sv'); if (s) s.textContent = t('savedOk'); }
+      catch (e) { const s = $('#sv'); if (s) s.textContent = ''; oops(e); }
+    }, 700);
+  };
+  let paint = null;
+  const grid = $('#grid');
+  const hit = (x, y) => { const el = document.elementFromPoint(x, y); return el && el.classList.contains('cell') && grid.contains(el) ? el : null; };
+  const set = el => { if (!el) return; const k = el.dataset.k; paint ? mine.add(k) : mine.delete(k); el.classList.toggle('free', paint); };
+  grid.onpointerdown = e => { const el = hit(e.clientX, e.clientY); if (!el) return; e.preventDefault(); paint = !mine.has(el.dataset.k); set(el); grid.setPointerCapture(e.pointerId); };
+  grid.onpointermove = e => { if (paint !== null) set(hit(e.clientX, e.clientY)); };
+  grid.onpointerup = grid.onpointercancel = () => { if (paint !== null) { paint = null; $('#hrs').textContent = mine.size; save(); } };
+  $('#clear').onclick = () => { if (!mine.size) return; mine.clear(); grid.querySelectorAll('.cell.free').forEach(c => c.classList.remove('free')); $('#hrs').textContent = 0; save(); };
+}
+
+/* =========================================================================
+   ADMIN
+   ========================================================================= */
+const A = { people: [], sel: null, wk: 0, todos: {}, checks: {}, reports: [], rubric: null, schedFor: 'all', schedOff: 0, scheds: {}, editing: null };
+const TOOL_NAMES = Object.fromEntries(C.TOOLS.map(x => [x.id, x.name]));
+const portal = () => A.people.filter(p => (p.tools || {})[TOOL] && p.status !== 'rejected').sort((a, b) => a.name.localeCompare(b.name));
+const pname = u => (A.people.find(p => p.username === u) || {}).name || u;
+
+async function loadAdmin() {
+  const [people, rb, reports] = await Promise.all([C.admin.people(), C.get(V, 'settings', 'rubric'), C.list(V, 'reports')]);
+  A.people = people.filter(p => p.status !== 'rejected');
+  A.rubric = rb && !rb.deleted ? rb : null;
+  A.reports = reports;
+  if (!A.sel || !portal().some(p => p.username === A.sel)) A.sel = (portal()[0] || {}).username || null;
+}
+// Each person's list + ticks for one week (kept so switching back is instant).
+async function loadWeek(ws) {
+  const need = portal().filter(p => !(docId(ws, p.username) in A.todos));
+  await Promise.all(need.map(async p => {
+    const id = docId(ws, p.username);
+    const [td, ck] = await Promise.all([C.get(V, 'todos', id), C.get(V, 'checks', id)]);
+    A.todos[id] = (td && td.items) || []; A.checks[id] = (ck && ck.done) || {};
+  }));
+}
+
+async function adPeople() {
+  const ws = wsOf(A.wk);
+  try { await loadWeek(ws); } catch (e) { oops(e); }
+  if (TAB !== 'people') return;
+  const ppl = portal(), p = A.sel, id = p ? docId(ws, p) : '', list = p ? (A.todos[id] || []) : [], done = A.checks[id] || {};
+  const cands = A.people.filter(x => !(x.tools || {})[TOOL] && !x.disabled).sort((a, b) => a.name.localeCompare(b.name));
+  const wName = { 0: t('thisWeek'), 1: t('nextWeek'), '-1': t('lastWeek') }[A.wk] || t('week');
+  const prevId = p ? docId(wsOf(A.wk - 1), p) : '';
+  $('#app').innerHTML = `<h2>${t('tPeople')}</h2><p class="sub">${t('peopleSub')}</p>
+    <div class="people">
+      <div class="card plist"><h3>${t('employees')}</h3>
+        ${ppl.length ? ppl.map(x => { const l = A.todos[docId(ws, x.username)] || [], c = A.checks[docId(ws, x.username)] || {};
+          return `<button class="p ${x.username === p ? 'on' : ''}" data-p="${esc(x.username)}">${esc(x.name)}<small>${l.filter(y => c[y.id]).length}/${l.length}</small></button>`; }).join('')
+          : `<p class="sub" style="margin:0 0 8px">${t('noPeople')}</p>`}
+        <div style="margin-top:10px"><select id="addSel"><option value="">${t('giveAccess')}</option>
+          ${cands.map(x => `<option value="${esc(x.username)}">${esc(x.name)}${x.status === 'pending' ? ' ' + t('waiting') : ''}</option>`).join('')}</select></div>
+        <p class="sub" style="margin:8px 0 0;font-size:12.5px">${t('pickHint')}</p>
+      </div>
+      ${p ? `<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${esc(t('todoFor', pname(p)))}</h3>
+          <button class="btn danger" id="rm">${t('removeAccess')}</button></div>
+        <div class="row" style="margin:12px 0 4px;gap:6px">
+          <button class="btn sm alt" id="wPrev">${LANG === 'ar' ? '›' : '‹'}</button>
+          <b class="wk">${wName} · ${fmt(ws)} – ${fmt(ws + 5 * DAY)}</b>
+          <button class="btn sm alt" id="wNext">${LANG === 'ar' ? '‹' : '›'}</button>
+          <span id="copySlot"></span></div>
+        <div class="tform">
+          <label><span>${t('taskEn')}</span><input type="text" id="tEn" dir="ltr" placeholder="e.g. Send site photos"></label>
+          <label><span>${t('taskAr')}</span><input type="text" id="tAr" dir="rtl" placeholder="مثال: إرسال صور الموقع"></label>
+          <label><span>${t('noteEn')}</span><input type="text" id="nEn" dir="ltr"></label>
+          <label><span>${t('noteAr')}</span><input type="text" id="nAr" dir="rtl"></label>
+        </div>
+        <div class="row" style="margin:8px 0 10px;justify-content:space-between">
+          <small style="color:var(--muted);flex:1 1 240px" id="trMsg">${t('autoHint')}</small>
+          <div class="row">${A.editing ? `<button class="btn alt" id="tCancel">${t('cancel')}</button>` : ''}<button class="btn" id="tAdd">${A.editing ? t('saveTask') : t('add')}</button></div>
+        </div>
+        ${list.length ? list.map(x => `<div class="task ${done[x.id] ? 'done' : ''}"><span class="pill ${done[x.id] ? 'ok' : 'mute'}" style="flex:none">${done[x.id] ? t('sDone') : t('sOpen')}</span>
+          <span class="t"><b>${esc(tx(x.text))}</b><small>${esc(LANG === 'ar' ? x.text.en : x.text.ar)}</small>${tx(x.note) ? `<small>📝 ${esc(tx(x.note))}</small>` : ''}</span>
+          <button class="btn sm alt" data-edit="${esc(x.id)}">${t('edit')}</button><button class="btn danger" data-del="${esc(x.id)}">✕</button></div>`).join('')
+          : `<div class="empty">${t('noTasks')}</div>`}
+        <p class="note" style="margin-top:12px">${t('weekNote')}</p>
+      </div>` : ''}
+    </div>`;
+
+  $('#app').querySelectorAll('[data-p]').forEach(b => b.onclick = () => { A.sel = b.dataset.p; A.editing = null; adPeople(); });
+  $('#addSel').onchange = e => giveAccess(e.target.value);
+  if (!p) return;
+  $('#rm').onclick = () => removeAccess(p);
+  $('#wPrev').onclick = () => { A.wk--; A.editing = null; adPeople(); };
+  $('#wNext').onclick = () => { A.wk++; A.editing = null; adPeople(); };
+
+  const saveList = async items => {
+    const before = A.todos[id];
+    A.todos[id] = items; adPeople();
+    try { await C.put(V, 'todos', id, { owner: p, week: keyOf(ws), items }); }
+    catch (e) { A.todos[id] = before; adPeople(); oops(e); }
+  };
+  // "Copy previous week" — only when this week is still empty and last week had tasks.
+  if (!list.length) (async () => {
+    try {
+      if (!(prevId in A.todos)) { const d = await C.get(V, 'todos', prevId); A.todos[prevId] = (d && d.items) || []; }
+      const prev = A.todos[prevId], slot = $('#copySlot');
+      if (prev.length && slot && A.sel === p) {
+        slot.innerHTML = `<button class="btn sm">${t('copyPrev')}</button>`;
+        slot.firstChild.onclick = () => saveList(prev.map(x => ({ ...x, id: uid() })));
+      }
+    } catch (e) {}
+  })();
+
+  // Typing in one language fills in the other (only if that box is still empty or was auto-filled).
+  const auto = new Set(); let busy = 0;
+  [['#tEn', '#tAr'], ['#nEn', '#nAr']].forEach(([en, ar]) => [[en, ar, 'ar'], [ar, en, 'en']].forEach(([src, dst, to]) => {
+    $(src).addEventListener('input', () => auto.delete(src));
+    $(src).addEventListener('change', async () => {
+      const v = $(src).value.trim(), d = $(dst);
+      if (!v || (d.value.trim() && !auto.has(dst))) return;
+      busy++; $('#trMsg').textContent = t('translating'); d.placeholder = t('translating');
+      try { d.value = await translate(v, to); auto.add(dst); $('#trMsg').textContent = t('autoHint'); }
+      catch (e) { $('#trMsg').textContent = t('trFail'); }
+      finally { busy--; d.placeholder = ''; }
+    });
+  }));
+  const ed = A.editing && list.find(x => x.id === A.editing);
+  if (ed) { $('#tEn').value = ed.text.en; $('#tAr').value = ed.text.ar; $('#nEn').value = (ed.note || {}).en || ''; $('#nAr').value = (ed.note || {}).ar || ''; }
+  const add = async () => {
+    if (document.activeElement) document.activeElement.blur();
+    await new Promise(r => setTimeout(r, 50)); while (busy) await new Promise(r => setTimeout(r, 100));
+    const text = { en: $('#tEn').value.trim(), ar: $('#tAr').value.trim() };
+    if (!text.en && !text.ar) return $('#tEn').focus();
+    if (!text.en || !text.ar) return toast(t('needBoth'));
+    const nEn = $('#nEn').value.trim(), nAr = $('#nAr').value.trim();
+    const note = nEn || nAr ? { en: nEn || nAr, ar: nAr || nEn } : null;
+    const items = ed ? list.map(x => x.id === ed.id ? { ...x, text, note } : x) : [...list, { id: uid(), text, note }];
+    A.editing = null; await saveList(items);
+    const f = $('#tEn'); if (f) f.focus();
+  };
+  $('#tAdd').onclick = add;
+  ['#tEn', '#tAr', '#nEn', '#nAr'].forEach(q => $(q).onkeydown = e => { if (e.key === 'Enter') add(); });
+  if ($('#tCancel')) $('#tCancel').onclick = () => { A.editing = null; adPeople(); };
+  $('#app').querySelectorAll('[data-edit]').forEach(b => b.onclick = () => { A.editing = b.dataset.edit; adPeople().then(() => { const f = $('#tEn'); if (f) f.focus(); }); });
+  $('#app').querySelectorAll('[data-del]').forEach(b => b.onclick = () => saveList(list.filter(x => x.id !== b.dataset.del)));
+}
+
+async function giveAccess(username) {
+  const p = A.people.find(x => x.username === username); if (!p) return;
+  let tools = { ...(p.tools || {}), [TOOL]: true };
+  const others = Object.keys(tools).filter(k => k !== TOOL && tools[k]);
+  if (others.length && confirm(t('alsoHas', p.name, others.map(k => TOOL_NAMES[k] || k).join(', ')))) tools = { [TOOL]: true };
+  try {
+    await C.admin.setAccess(username, tools);
+    Object.assign(p, { tools, status: 'active' }); A.sel = username; A.editing = null;
+    toast(t('nowAccess', p.name)); adPeople();
+  } catch (e) { oops(e); adPeople(); }
+}
+async function removeAccess(username) {
+  const p = A.people.find(x => x.username === username); if (!p) return;
+  if (!confirm(t('confirmRemove', p.name))) return;
+  const tools = { ...(p.tools || {}) }; delete tools[TOOL];
+  try {
+    await C.admin.setAccess(username, tools);
+    p.tools = tools; A.sel = (portal()[0] || {}).username || null; A.editing = null;
+    toast(t('removed')); adPeople();
+  } catch (e) { oops(e); }
+}
+
+function adReports() {
+  const l = left(), ppl = portal(), wk0 = keyOf(WS0);
+  const byId = Object.fromEntries(A.reports.map(r => [r.id, r]));
+  const earlier = [...new Set(A.reports.map(r => r.week).filter(w => w && w < wk0))].sort().reverse().slice(0, 10);
+  const owners = [...new Set([...ppl.map(p => p.username), ...A.reports.filter(r => earlier.includes(r.week)).map(r => r.owner)])];
+  $('#app').innerHTML = `<h2>${t('tReports')}</h2><p class="sub">${t('repsSub', fmt(WS0 + 2 * DAY, { weekday: 'long', day: 'numeric', month: 'short' }), l ? t('leftX', l) : t('closed'))}</p>
+    <div class="card"><h3>${t('rubric')}</h3>
+      ${A.rubric ? `<div class="file"><div class="ic">PDF</div><div class="t"><b dir="ltr">${esc(A.rubric.name)}</b><small>${t('everyone')} · ${kb(A.rubric.size)}</small></div>
+        <button class="btn sm alt" id="rOpen">${t('open')}</button><button class="btn sm alt" id="rRep">${t('replace')}</button><button class="btn danger" id="rDel">${t('remove')}</button></div>`
+        : `<div class="drop" id="rDrop" role="button" tabindex="0"><b>${t('attach')}</b><span>${t('attachHint')}</span></div>`}
+      <p class="saved" id="rMsg" style="margin:8px 0 0"></p>
+    </div>
+    <div class="card"><h3>${t('thisWeek')} · ${weekLabel(WS0)}</h3><div class="tbl"><table>
+      <tr><th>${t('employee')}</th><th>${t('status')}</th><th>${t('uploaded')}</th><th></th></tr>
+      ${ppl.length ? ppl.map(x => { const id = docId(WS0, x.username), r = byId[id]; return `<tr><td>${esc(x.name)}</td><td>${pill(repState(r, WS0))}</td>
+        <td>${r ? fmtDT(arrived(r)) : '—'}</td>
+        <td style="text-align:end">${r ? `<button class="btn sm alt" data-open="${esc(id)}">${t('openPdf')}</button>` : ''}</td></tr>`; }).join('')
+        : `<tr><td colspan="4" class="empty">${t('noPeople')}</td></tr>`}
+    </table></div></div>
+    <div class="card"><h3>${t('earlier')}</h3>
+      ${earlier.length ? `<div class="tbl"><table>
+        <tr><th>${t('week')}</th>${owners.map(u => `<th>${esc(pname(u).split(' ')[0])}</th>`).join('')}</tr>
+        ${earlier.map(w => { const ws = wsFromKey(w); return `<tr><td style="white-space:nowrap">${fmt(ws)} – ${fmt(ws + 5 * DAY)}</td>${owners.map(u => {
+          const id = w + '_' + u, r = byId[id];
+          return `<td>${r ? `<button class="btn sm alt" data-open="${esc(id)}" title="${esc(t('openPdf'))}" style="padding:0;background:none">${pill(repState(r, ws))}</button>` : pill('miss')}</td>`; }).join('')}</tr>`; }).join('')}
+      </table></div>` : `<p class="sub" style="margin:0">${t('noEarlier')}</p>`}
+    </div>`;
+
+  const takeRubric = async f => {
+    if (!isPdf(f)) return toast(t('needPdf'));
+    if (f.size > MAX_MB * 1e6) return toast(t('tooBig'));
+    const msg = $('#rMsg');
+    try {
+      const n = await putPdf('rubricpdf', 'rubric', f, {}, (i, m) => { msg.textContent = t('uploading', i, m); });
+      A.rubric = { name: f.name, size: f.size, chunks: n, ts: Date.now() };
+      await C.put(V, 'settings', 'rubric', A.rubric);
+      toast(t('attached')); adReports();
+    } catch (e) { msg.textContent = ''; oops(e); }
+  };
+  if ($('#rDrop')) dropZone($('#rDrop'), takeRubric);
+  if ($('#rRep')) {
+    $('#rRep').onclick = () => pickPdf(takeRubric);
+    $('#rOpen').onclick = () => showPdf(() => getPdf('rubricpdf', 'rubric', A.rubric.chunks));
+    $('#rDel').onclick = async () => {
+      if (!confirm(t('confirmRubricDel'))) return;
+      try { await C.put(V, 'settings', 'rubric', { deleted: true, ts: Date.now() }); A.rubric = null; adReports(); } catch (e) { oops(e); }
+    };
+  }
+  $('#app').querySelectorAll('[data-open]').forEach(b => b.onclick = () => { const r = byId[b.dataset.open]; showPdf(() => getPdf('reportpdf', r.id, r.chunks)); });
+}
+
+async function adSchedules() {
+  const ws = wsOf(A.schedOff), ppl = portal();
+  const need = ppl.filter(p => !(docId(ws, p.username) in A.scheds));
+  if (need.length) {
+    loading();
+    try { await Promise.all(need.map(async p => { const d = await C.get(V, 'schedules', docId(ws, p.username)); A.scheds[docId(ws, p.username)] = new Set((d && d.slots) || []); })); }
+    catch (e) { oops(e); return; }
+    if (TAB !== 'schedules') return;
+  }
+  const S = u => A.scheds[docId(ws, u)] || new Set();
+  if (A.schedFor !== 'all' && !ppl.some(p => p.username === A.schedFor)) A.schedFor = 'all';
+  const who = A.schedFor;
+  const cell = (d, h) => {
+    const k = d + '-' + h;
+    if (who !== 'all') return `<div class="cell ${S(who).has(k) ? 'free' : ''}"></div>`;
+    const f = ppl.filter(p => S(p.username).has(k)); if (!f.length) return '<div class="cell"></div>';
+    return `<div class="cell heat" title="${esc(f.map(p => p.name).join(', '))}" style="background:rgba(31,122,77,${0.25 + 0.75 * f.length / ppl.length})">${f.length}</div>`;
+  };
+  $('#app').innerHTML = `<h2>${t('tScheds')}</h2><p class="sub">${weekLabel(ws)} · ${t('schedsSub')}</p>
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <div class="row">
+          <div class="seg"><button data-off="0" class="${A.schedOff === 0 ? 'on' : ''}">${t('thisWeek')}</button><button data-off="1" class="${A.schedOff === 1 ? 'on' : ''}">${t('nextWeek')}</button></div>
+          <select id="sf"><option value="all">${t('all')}</option>${ppl.map(x => `<option value="${esc(x.username)}">${esc(x.name)}</option>`).join('')}</select>
+        </div>
+        <div class="legend">${who === 'all' ? t('heat') : `<span><i class="sw" style="background:var(--ok)"></i>${t('free')}</span>`}</div>
+      </div>
+      <div class="grid-wrap"><div class="grid view">${gridHead(ws)}
+        ${HOURS.map(h => `<div class="tm">${hr(h)}</div>` + daysOf(ws).map((_, d) => cell(d, h)).join('')).join('')}
+      </div></div>
+    </div>
+    <div class="card"><h3>${t('hoursWeek')}</h3><div class="tbl"><table>
+      <tr><th>${t('employee')}</th>${daysOf(ws).map(d => `<th>${fmt(d, { weekday: 'short' })}</th>`).join('')}<th>${t('total')}</th></tr>
+      ${ppl.length ? ppl.map(x => { const f = S(x.username), per = daysOf(ws).map((_, d) => HOURS.filter(h => f.has(d + '-' + h)).length);
+        return `<tr><td>${esc(x.name)}</td>${per.map(n => `<td>${n || '—'}</td>`).join('')}<td><b>${f.size}</b></td></tr>`; }).join('')
+        : `<tr><td colspan="8" class="empty">${t('noPeople')}</td></tr>`}
+    </table></div></div>`;
+  $('#sf').value = who;
+  $('#sf').onchange = e => { A.schedFor = e.target.value; adSchedules(); };
+  $('#app').querySelectorAll('[data-off]').forEach(b => b.onclick = () => { A.schedOff = +b.dataset.off; adSchedules(); });
+}
+
+/* =========================================================================
+   START
+   ========================================================================= */
+render(); loading();
+ASAGate.ready.then(async s => {
+  ME = s; ADMIN = s.role === 'admin';
+  try { TAB = sessionStorage.getItem('asa:tp:tab') || ''; } catch (e) {}
+  // People who only have the Team Portal don't get a way back to the other tools.
+  $('#homeLink').hidden = !ADMIN && C.portalOnly();
+  if (!C.configured() || s.setup || s.offline) { render(); $('#app').innerHTML = `<div class="card empty">${t('offline')}</div>`; return; }
+  C.add(TOOL, 'access', { devId: C.deviceId() }).catch(() => {});
+  try { ADMIN ? await loadAdmin() : await loadEmp(); }
+  catch (e) { render(); $('#app').innerHTML = `<div class="card empty">${esc(String(e && e.code).includes('permission-denied') ? t('refused') : t('failed') + ' ' + C.friendly(e))}</div>`; console.error(e); return; }
+  render();
+  // Keep the report countdown fresh.
+  setInterval(() => { if (TAB === 'report') { const c = $('.count'); if (c) c.textContent = left() || '0h 0m'; } }, 30000);
+});
+</script>
+</body>
+</html>

@@ -72,9 +72,12 @@
     { id: 'material-tracker', name: 'Material Tracker' }, { id: 'powder', name: 'Powder Coating' },
     { id: 'stock', name: 'Stock Inventory' }, { id: 'costing', name: 'Stock Costing' }, { id: 'procurement', name: 'Procurement' },
     { id: 'incoming-material', name: 'Incoming Material' },
+    { id: 'team-portal', name: 'Team Portal' },
     { id: 'stl', name: 'STL Payments' }
   ];
   const OPEN_TOOLS = ['sheet-rate', 'home'];
+  // Someone whose only tool is the Team Portal sees nothing else (not even the open tools).
+  const portalOnly = s => { const k = Object.keys((s && s.tools) || {}).filter(x => s.tools[x]); return k.length === 1 && k[0] === 'team-portal'; };
 
   // ---------- Firebase ----------
   async function load() {
@@ -240,13 +243,14 @@
     },
 
     TOOLS, OPEN_TOOLS,
+    portalOnly() { const s = session(); return !!s && s.role !== 'admin' && portalOnly(s); },
     /* Does the signed-in person have this tool? (admin + setup mode: everything) */
     hasTool(id) {
       const s = session();
       if (!s) return false;
       if (s.role === 'admin' || s.setup) return true;
       if (id === 'admin') return false;
-      if (!id || OPEN_TOOLS.includes(id)) return true;
+      if (!id || OPEN_TOOLS.includes(id)) return id !== 'sheet-rate' || !portalOnly(s);
       return !!(s.tools && s.tools[id]);
     },
     /* Sign-up: anyone can ask for an account; it waits until the admin approves it. */
