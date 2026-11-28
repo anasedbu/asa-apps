@@ -463,7 +463,7 @@ const pname = u => (A.people.find(p => p.username === u) || {}).name || u;
 
 async function loadAdmin() {
   const [people, rb, reports] = await Promise.all([C.admin.people(), C.get(V, 'settings', 'rubric'), C.list(V, 'reports')]);
-  A.people = people.filter(p => p.status !== 'rejected');
+  A.people = people.filter(p => p.status !== 'rejected' && !p.deleted);
   A.rubric = rb && !rb.deleted ? rb : null;
   A.reports = reports;
   if (!A.sel || !portal().some(p => p.username === A.sel)) A.sel = (portal()[0] || {}).username || null;

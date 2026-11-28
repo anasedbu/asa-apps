@@ -123,7 +123,7 @@
     await load();
     const username = slug(name);
     const acct = await sdk.getDoc(D('accounts', username));
-    if (!acct.exists()) throw err('asa/no-account', `There is no account for “${name.trim()}”. Create one with “Sign up”.`);
+    if (!acct.exists() || acct.data().deleted) throw err('asa/no-account', `There is no account for “${name.trim()}”. Create one with “Sign up”.`);
     const a = acct.data();
     if (a.disabled) throw err('asa/disabled', 'This account has been turned off by the admin.');
     try { await sdk.signInWithEmailAndPassword(auth, a.email, password); }
@@ -456,6 +456,20 @@
         await sdk.setDoc(D('members', uid), { username, name, disabled: false });
         await sdk.setDoc(D('accounts', username), { name, username, email, uid, disabled: false, mustChange: true, createdAt: sdk.serverTimestamp() });
         return username;
+      },
+      /* Deletes a person: their account, access and device records go, so they can't log in
+         again (anyone logged in is signed out at their next check). Their work (quotations,
+         reports …) stays, and their name stays reserved so nobody else can take over those
+         records. (A web page can't remove the Firebase login itself; it is left unused.) */
+      async deletePerson(username) {
+        await need(true);
+        const ref = D('accounts', username), snap = await sdk.getDoc(ref);
+        if (!snap.exists()) return;
+        const a = snap.data();
+        const devs = await sdk.getDocs(sdk.query(sdk.collection(db, 'devices'), sdk.where('username', '==', username)));
+        for (const d of devs.docs) await sdk.deleteDoc(d.ref).catch(() => {});
+        if (a.uid) await sdk.deleteDoc(D('members', a.uid)).catch(() => {});
+        await sdk.setDoc(ref, { name: a.name || username, username, deleted: true, disabled: true, deletedAt: sdk.serverTimestamp() });
       },
       async setDisabled(username, disabled) {
         await need(true);

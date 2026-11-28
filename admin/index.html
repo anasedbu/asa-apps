@@ -100,7 +100,7 @@ async function loadPeople() {
   $('pplCard').innerHTML = '<p class="hint">Loading people…</p>';
   try { people = await ASACloud.admin.people(); }
   catch (err) { $('pplCard').innerHTML = `<h2>People</h2><p class="msg">${esc(ASACloud.friendly(err))}</p>`; return; }
-  people = people.filter(p => p.status !== 'rejected');
+  people = people.filter(p => p.status !== 'rejected' && !p.deleted);
   people.sort((a, b) => a.name.localeCompare(b.name));
   renderPeople();
 }
@@ -140,6 +140,7 @@ function renderPeople(msg) {
             <button onclick="resetPw('${esc(p.username)}')">Reset password</button>
             ${p.disabled ? `<button onclick="toggle('${esc(p.username)}', false)">Turn on</button>`
                          : `<button class="danger" onclick="toggle('${esc(p.username)}', true)">Turn off</button>`}
+            <button class="danger" onclick="deleteP('${esc(p.username)}')">Delete</button>
           </div></td></tr>`;
       }).join('')}</tbody></table></div>` : '<p class="hint">Nobody approved yet.</p>'}`;
 }
@@ -185,6 +186,18 @@ async function toggle(username, off) {
   if (off && !confirm(`Turn off ${p.name}'s account?\nThey lose access to everything straight away, on every device.`)) return;
   try { await ASACloud.admin.setDisabled(username, off); p.disabled = off; renderPeople(); }
   catch (err) { alert(ASACloud.friendly(err)); }
+}
+
+async function deleteP(username) {
+  const p = people.find(x => x.username === username);
+  if (!confirm(`Delete ${p.name}'s account?\n\nThey can't log in any more and disappear from this page and from every tool's access list. ` +
+    `Their device records are removed too.\n\nThe work they created (quotations, reports …) is kept, and the name “${p.name}” stays reserved.\n\nThis can't be undone.`)) return;
+  try {
+    await ASACloud.admin.deletePerson(username);
+    people = people.filter(x => x.username !== username);
+    devices = devices.filter(d => d.username !== username);
+    renderPeople({ ok: true, text: `${p.name}'s account has been deleted.` }); renderDevices();
+  } catch (err) { alert(ASACloud.friendly(err)); }
 }
 
 /* ------------------------------------------------------------ WHO OPENED WHAT */
