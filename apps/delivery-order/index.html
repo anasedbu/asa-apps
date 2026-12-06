@@ -896,6 +896,16 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     }
   }
 
+  /* ===== Last price for this customer & CNC entry (Quick Lookup) ===== */
+  .last-price { margin-top: 8px; padding: 6px 12px; background: #fff7d6; border: 1px solid #d4a900;
+    border-radius: 6px; font-size: 13px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .last-price.applied { background: #e7f6ec; border-color: #2f9e5a; }
+  .cnc-calc { margin-top: 10px; padding: 10px 12px; background: white; border: 1px solid var(--border); border-radius: 6px; }
+  .extras-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; align-items: end; }
+  .extras-grid label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 3px; }
+  .extras-grid input { width: 100%; box-sizing: border-box; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px; }
+  @media (max-width: 640px) { .extras-grid { grid-template-columns: 1fr; } }
+
   /* ===== Signature area (visible on screen AND print) ===== */
   .sig-area {
     display: flex;
@@ -924,7 +934,11 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     height: 36px;
   }
   @media print {
-    .sig-area { display: flex !important; page-break-inside: avoid; margin-top: 44px; }
+    .sig-area { display: flex !important; page-break-inside: avoid; margin-top: auto; padding-top: 44px; border-top: none; }
+    /* Fill the page so the signatures sit at its very bottom. */
+    .app { display: flex; flex-direction: column; min-height: 296mm; box-sizing: border-box; }
+    .app > * { flex-shrink: 0; }
+    #quoteSection { flex: 1 0 auto; display: flex; flex-direction: column; }
     .sig-line { border-bottom: 1px solid #000; }
   }
 </style>
@@ -1178,6 +1192,19 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     <div id="resultPanel" class="result-panel">
       <div class="result-title" id="resultTitle"></div>
       <div class="result-weight" id="resultWeight"></div>
+      <div class="last-price" id="lastPriceHint" style="display:none;"></div>
+      <div class="cnc-calc" id="cncCalc" style="display:none;">
+        <div class="extras-grid">
+          <div>
+            <label for="cncDesc">CNC work description</label>
+            <input type="text" id="cncDesc" placeholder="CNC Work" oninput="onCncInput()" onkeydown="if(event.key==='Enter'){event.preventDefault();addCurrentToQuote();}">
+          </div>
+          <div>
+            <label for="cncAmount">Amount per piece (AED, excl. VAT)</label>
+            <input type="number" id="cncAmount" step="0.01" min="0" placeholder="0.00" oninput="onCncInput()" onkeydown="if(event.key==='Enter'){event.preventDefault();addCurrentToQuote();}">
+          </div>
+        </div>
+      </div>
       <div id="sheetCalc" class="sheet-calc" style="display:none"></div>
       <div class="result-grid">
         <div>
@@ -1210,7 +1237,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
   </section>
 
   <!-- ================= QUOTE TABLE ================= -->
-  <section class="card">
+  <section class="card" id="quoteSection">
     <div class="no-print" style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:6px;">
       <h2 class="no-print" style="margin:0;">Delivery Order / Line Items</h2>
       <span id="quoteEditBadge" style="display:none; font-size:12px; font-weight:600; color:var(--brand); background:var(--brand-light); border:1px solid var(--brand); border-radius:20px; padding:3px 12px;"></span>
@@ -1244,7 +1271,6 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
          signs against is reprinted here on its own line. -->
     <div class="print-block grand-print" id="grandPrint"></div>
     <div class="quote-actions no-print">
-      <button onclick="addRoundOffLine()" title="Add a Round Off line to the item list. Type a minus sign for a deduction, e.g. -0.37. No VAT is charged on it, so the grand total moves by exactly the amount you type.">＋ Round Off</button>
       <button onclick="copyQuoteNextField()" title="Copies one field at a time (ITEM → DESCRIPTION → QTY → KIND → UNIT PRICE → AMOUNT, then next row). Click button, paste in QB, Tab to next field in QB, click button, paste, repeat.">Copy Next Field →</button>
       <button class="subtle" onclick="resetQbFieldCursor()" title="Restart the per-field copy from Row 1 ITEM">↺ Reset</button>
       <button onclick="copyQuoteTSV()" title="All rows at once (only works if QB Desktop has multi-row paste enabled)">Copy All (TSV)</button>
@@ -2192,6 +2218,8 @@ function renderSelectedCustomer() {
   document.getElementById('custDisplay').innerHTML = lines.join('<br>');
   document.getElementById('custSelected').style.display = 'block';
   updatePrintCustomer();
+  if (currentMatch) { lastRateUse = null; updateResult(); }
+  if (quote.length) renderQuote();   // refresh the "Last:" notes for this customer
 }
 function clearCustomer() {
   selectedCustomer = null;
@@ -2203,6 +2231,8 @@ function clearCustomer() {
 function clearCustomerDisplay() {
   document.getElementById('custSelected').style.display = 'none';
   document.getElementById('custDisplay').innerHTML = '';
+  if (currentMatch) { lastRateUse = null; updateResult(); }
+  if (quote.length) renderQuote();   // refresh the "Last:" notes
 }
 
 // Customers list/edit modal
@@ -2411,14 +2441,17 @@ function findMatches(q) {
   }).filter(x => x.score > 0)
     .sort((a, b) => b.score - a.score)
     .slice(0, 15);
-  return scored.map(x => x.p);
+  const out = scored.map(x => x.p);
+  // "CNC" brings up the CNC work entry (description + amount) once you type "cn".
+  if (nq.length >= 2 && ('cncwork'.startsWith(nq) || nq.startsWith('cnc')) && !out.some(isCnc)) out.unshift(catalogCnc());
+  return out;
 }
 
 function onCodeInput() {
   const q = document.getElementById('codeInput').value;
   const matches = findMatches(q);
   renderSuggestions(matches);
-  const exact = catalog.find(p => normalize(p.code) === normalize(q));
+  const exact = normalize(q) === 'cnc' ? catalogCnc() : catalog.find(p => normalize(p.code) === normalize(q));
   if (exact) {
     currentMatch = exact;
     updateResult();
@@ -2432,6 +2465,7 @@ function onCodeInput() {
 }
 
 function suggWeightLabel(p) {
+  if (p.cnc) return 'enter description & amount';
   if (p.perPiece) return fmtCommas(p.rate) + ' AED/pc';
   if (p.fixed) {
     if (p.type === 'Aluminum Casting') return fmtCommas(p.rate) + ' AED/kg (fixed)';
@@ -2451,7 +2485,7 @@ function renderSuggestions(matches) {
   box.innerHTML = matches.map((p, i) => `
     <div class="sugg-item" data-idx="${i}" onmousedown="selectSuggestion(${i})">
       <span class="sugg-code">${p.code}</span>
-      <span class="sugg-desc">${p.type} ${p.size}${p.notes ? ' — ' + p.notes : ''}${needsPrice(p) ? ' <b style="color:#b42318">⚠ needs ' + (p.perPiece || p.fixed ? 'price' : 'weight') + '</b>' : ''}</span>
+      <span class="sugg-desc">${p.type} ${p.size}${p.notes ? ' — ' + p.notes : ''}${needsPrice(p) && !p.cnc ? ' <b style="color:#b42318">⚠ needs ' + (p.perPiece || p.fixed ? 'price' : 'weight') + '</b>' : ''}</span>
       <span class="sugg-weight">${suggWeightLabel(p)}</span>
     </div>
   `).join('');
@@ -2506,6 +2540,7 @@ function selectSuggestion(i) {
   currentMatch = p;
   hideSuggestions();
   updateResult();
+  if (isCnc(p)) setTimeout(() => document.getElementById('cncDesc').focus(), 0);
 }
 
 // ---------- PRICE CALCULATION ----------
@@ -2539,6 +2574,95 @@ function updateResult() {
   if (!currentMatch) { hideResult(); return; }
   showResult(currentMatch);
 }
+
+// ---------- LAST PRICE GIVEN TO THIS CUSTOMER (from saved delivery orders) ----------
+let lastRateUse = null;   // { code, rate } — a past rate the user chose to reuse in Quick Lookup
+function customerKey(c) { return c ? normalize(c.companyName || c.customerName || '') : ''; }
+function escHtml(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+// Most recent saved D.O. line for this customer + code (skips the D.O. being edited and round off lines).
+function lastQuotedLine(code) {
+  const key = customerKey(selectedCustomer);
+  if (!key || !code) return null;
+  const when = r => r.updatedAt || r.savedAt || '';
+  const recs = quotations
+    .filter(r => r.id !== currentQuotationId && customerKey(r.customer) === key)
+    .sort((a, b) => when(b).localeCompare(when(a)));
+  for (const r of recs) {
+    const line = (r.lines || []).find(l => l.code === code && !l.adjust && l.rate > 0);
+    if (line) return { rec: r, line };
+  }
+  return null;
+}
+function withLastRate(p) {
+  if (!p || !lastRateUse || lastRateUse.code !== p.code) return p;
+  return { ...p, rate: lastRateUse.rate, fixed: true };
+}
+function lastDateLabel(rec, withYear) {
+  const o = { day:'2-digit', month:'short' };
+  if (withYear) o.year = 'numeric';
+  return new Date(rec.updatedAt || rec.savedAt).toLocaleDateString('en-GB', o);
+}
+function renderLastPriceHint(p) {
+  const el = document.getElementById('lastPriceHint');
+  const hit = p && !isCnc(p) ? lastQuotedLine(p.code) : null;
+  if (!hit) { el.style.display = 'none'; el.innerHTML = ''; return; }
+  const { rec, line } = hit;
+  const unitTag = line.perPiece ? 'AED/pc' : 'AED/kg';
+  const name = rec.customer.companyName || rec.customer.customerName || 'this customer';
+  const applied = lastRateUse && lastRateUse.code === p.code;
+  el.className = 'last-price' + (applied ? ' applied' : '');
+  el.innerHTML =
+    `<span>Last price to <strong>${escHtml(name)}</strong>: <strong>${fmtCommas(line.rate)} ${unitTag}</strong>` +
+    ` on ${lastDateLabel(rec, true)} (${escHtml(rec.quoteNo || rec.id)})</span>` +
+    (applied
+      ? `<span style="color:#2f9e5a;font-weight:600;">✓ Using this rate</span> <button class="subtle" onclick="useLastRate(false)">Undo</button>`
+      : `<button class="primary" onclick="useLastRate(true)">Use this rate</button>`);
+  el.style.display = '';
+}
+function useLastRate(on) {
+  if (!currentMatch) return;
+  if (!on) { lastRateUse = null; updateResult(); return; }
+  const hit = lastQuotedLine(currentMatch.code);
+  if (!hit) return;
+  lastRateUse = { code: currentMatch.code, rate: hit.line.rate };
+  updateResult();
+}
+// Small note under a D.O. line's Rate box: the last price this customer got for that item.
+function lastPriceNote(it, i) {
+  if (isCnc(it) || it.adjust) return '';
+  const hit = lastQuotedLine(it.code);
+  if (!hit) return '';
+  const r = hit.line.rate;
+  const date = lastDateLabel(hit.rec, false);
+  const tip = `Last price to this customer on ${date} (${escHtml(hit.rec.quoteNo || hit.rec.id)}): ${fmtCommas(r)} ${it.perPiece ? 'AED/pc' : 'AED/kg'}`;
+  const same = Math.abs(it.rate - r) < 0.005;
+  return `<div class="no-print" title="${tip}" style="margin-top:3px;font-size:10.5px;line-height:1.3;white-space:nowrap;color:${same ? '#2f9e5a' : '#8a6d00'};">` +
+    (same ? `✓ Last: ${fmtCommas(r)}`
+          : `Last: ${fmtCommas(r)} <a href="#" onclick="applyLastRateToLine(${i});return false;" style="color:var(--brand);font-weight:600;">Use</a>`) +
+    `<br><span style="color:var(--muted);">${date}</span></div>`;
+}
+function applyLastRateToLine(i) {
+  const hit = quote[i] && lastQuotedLine(quote[i].code);
+  if (!hit) return;
+  quote[i].rate = hit.line.rate;
+  renderQuote();
+  toast(`${quote[i].code} set to last price ${fmtCommas(hit.line.rate)}`);
+}
+
+// ---------- CNC WORK (type "CNC" in Quick Lookup) ----------
+// Fallback entry, used only when the catalog has no item with code "CNC".
+const CNC_ITEM = { code: 'CNC', type: 'CNC Work', size: '', weight: 1, length: 1, rate: 0, fixed: true, perPiece: true, cnc: true };
+function isCnc(p) { return !!p && (p.cnc || normalize(p.code) === 'cnc'); }
+function catalogCnc() { return catalog.find(p => normalize(p.code) === 'cnc') || CNC_ITEM; }
+// The CNC entry with the description & amount typed in the Quick Lookup panel
+// (amount defaults to the catalog CNC price when left blank).
+function cncLineFor(p) {
+  if (!isCnc(p)) return p;
+  const desc = document.getElementById('cncDesc').value.trim();
+  const amt = parseFloat(document.getElementById('cncAmount').value);
+  return { ...p, type: desc || p.type || 'CNC Work', rate: amt >= 0 ? amt : (p.rate || 0), fixed: true, perPiece: true };
+}
+function onCncInput() { if (isCnc(currentMatch)) showResult(currentMatch); }
 function showResult(p, queryStr) {
   const panel = document.getElementById('resultPanel');
   if (!p) {
@@ -2546,8 +2670,19 @@ function showResult(p, queryStr) {
     document.getElementById('resultTitle').textContent = `No match for "${queryStr}"`;
     document.getElementById('resultWeight').innerHTML = '';
     ['unitPrice','unitPriceVat','lineTotal','lineTotalVat'].forEach(id => document.getElementById(id).textContent = '—');
+    document.getElementById('cncCalc').style.display = 'none';
+    renderLastPriceHint(null);
     return;
   }
+  document.getElementById('cncCalc').style.display = isCnc(p) ? '' : 'none';
+  if (isCnc(p)) {
+    document.getElementById('cncAmount').placeholder = (p.rate || 0).toFixed(2);
+    document.getElementById('cncDesc').placeholder = p.type || 'CNC Work';
+  }
+  p = cncLineFor(p);
+  renderLastPriceHint(p);
+  const baseP = p;
+  p = withLastRate(p);
   panel.classList.remove('empty');
   panel.classList.add('show');
   const qty = parseFloat(document.getElementById('qtyInput').value) || 1;
@@ -2590,7 +2725,10 @@ function showResult(p, queryStr) {
 
   // Adapt the Edit button label
   const editBtn = document.getElementById('editWeightBtn');
-  if (editBtn) editBtn.textContent = p.perPiece ? 'Edit Price' : (p.fixed ? 'Edit Rate' : 'Edit Weight');
+  if (editBtn) {
+    editBtn.textContent = baseP.perPiece ? 'Edit Price' : (baseP.fixed ? 'Edit Rate' : 'Edit Weight');
+    editBtn.style.display = baseP.cnc ? 'none' : '';
+  }
 
   document.getElementById('unitPrice').textContent = fmtCommas(unit) + ' AED';
   document.getElementById('unitPriceVat').textContent = fmtCommas(unitVat) + ' AED';
@@ -2598,6 +2736,7 @@ function showResult(p, queryStr) {
   document.getElementById('lineTotalVat').textContent = fmtCommas(lineVat) + ' AED';
 }
 function hideResult() {
+  lastRateUse = null;
   document.getElementById('resultPanel').classList.remove('show');
 }
 function quickEditWeight() {
@@ -2654,34 +2793,54 @@ function anyReturns() { return quote.some(isReturnLine); }
 // is simply its rate — which is the only rate on the sheet allowed to be negative.
 function isAdjustLine(it) { return !!it.adjust; }
 
-// Add a round off / adjustment line. It carries no VAT: the amount typed is
-// exactly how much the grand total moves, which is the whole point of rounding.
-function addRoundOffLine() {
-  const raw = prompt('Round off amount in AED.\nType a minus sign to deduct, e.g. -0.37', '-0.25');
-  if (raw === null) return;
-  const amt = parseFloat(raw);
-  if (!isFinite(amt) || amt === 0) { toast('Enter an amount other than zero'); return; }
-  quote.push({
-    code: 'ROUND-OFF', type: 'Round Off', size: '', notes: '',
-    weight: 1, length: 1, rate: amt, qty: 1, fixed: true, adjust: true
-  });
+
+// ---------- ROUND OFF (box above the Subtotal — same as the Trading Quotation) ----------
+// Adjusts the amount before VAT: Subtotal includes it and VAT is worked out on
+// the rounded subtotal. Saved as rec.extras.roundOff. (Older D.O.s may still
+// carry round off LINES without VAT — those keep working exactly as before.)
+let roundOffValue = 0;
+const round2 = n => Math.round(n * 100) / 100;
+function readExtras() { return { roundOff: roundOffValue }; }
+function setExtras(x) { roundOffValue = (x && parseFloat(x.roundOff)) || 0; }
+function vatMultiplier() { return 1 + (parseFloat(document.getElementById('vatRate').value) || 0) / 100; }
+function setRoundOff(v) {
+  roundOffValue = round2(parseFloat(v) || 0);
   renderQuote();
-  toast('Round off line added (' + fmtCommas(amt) + ')');
+}
+// Pick the round off (before VAT) that makes the Grand Total a whole number.
+function roundToWhole() {
+  if (quote.length === 0) { toast('Add line items first'); return; }
+  const vatMul = vatMultiplier();
+  // Grand total without the round off (old no-VAT round off lines included as-is).
+  const g0 = quote.reduce((s, it) => s + priceOf(it) * it.qty * (isAdjustLine(it) ? 1 : vatMul), 0);
+  const target = Math.round(g0);
+  const base = round2((target - g0) / vatMul);
+  const ro = [base, round2(base + 0.01), round2(base - 0.01)]
+    .find(r => round2(g0 + r * vatMul) === target);
+  setRoundOff(ro != null ? ro : base);
+  toast(roundOffValue ? 'Round off set to ' + roundOffValue.toFixed(2) : 'Already a whole number');
 }
 
 function addCurrentToQuote(asReturn) {
   if (!currentMatch) { toast('Select a profile first'); return; }
-  if (needsPrice(currentMatch)) { toast(currentMatch.code + ' has no ' + (currentMatch.perPiece || currentMatch.fixed ? 'price' : 'weight') + ' yet — add it with Edit (it is saved for everyone)'); return; }
+  // CNC takes its description & amount from the Quick Lookup panel; a reused
+  // "last price" replaces the catalog rate.
+  const item = withLastRate(cncLineFor(currentMatch));
+  if (isCnc(item)) {
+    if (!(item.rate > 0)) { toast('Enter the CNC amount first'); document.getElementById('cncAmount').focus(); return; }
+  } else if (needsPrice(item)) { toast(item.code + ' has no ' + (item.perPiece || item.fixed ? 'price' : 'weight') + ' yet — add it with Edit (it is saved for everyone)'); return; }
   const raw = parseFloat(document.getElementById('qtyInput').value);
   const mag = Math.abs(isFinite(raw) && raw !== 0 ? raw : 1);
   const qty = asReturn ? -mag : mag;
   // Capture the effective per-kg rate at add-time and freeze it on the line.
   // (`fixed:true` makes priceOf use this rate directly — no further scaling.)
-  const effRate = effectiveRate(currentMatch);
-  quote.push({ ...currentMatch, qty, rate: effRate, fixed: true });
+  const effRate = effectiveRate(item);
+  quote.push({ ...item, qty, rate: effRate, fixed: true });
   renderQuote();
   document.getElementById('codeInput').value = '';
   document.getElementById('qtyInput').value = '1';
+  document.getElementById('cncDesc').value = '';
+  document.getElementById('cncAmount').value = '';
   currentMatch = null;
   hideResult();
   hideSuggestions();
@@ -2891,7 +3050,7 @@ function renderQuote() {
         <span class="print-block">${it.size}</span>
       </td>
       <td class="num no-print" style="background:#fffce6;">
-        ${isAdj ? dash : `<input type="number" value="${it.rate.toFixed(2)}" min="0" step="0.01" class="no-print" style="width:85px;padding:4px 6px;border:1px solid #d4a900;border-radius:4px;text-align:right;font-size:13px;background:#fffef5;" onchange="changeQuoteRate(${i}, this.value)" title="${rateTitle}">`}
+        ${isAdj ? dash : `<input type="number" value="${it.rate.toFixed(2)}" min="0" step="0.01" class="no-print" style="width:85px;padding:4px 6px;border:1px solid #d4a900;border-radius:4px;text-align:right;font-size:13px;background:#fffef5;" onchange="changeQuoteRate(${i}, this.value)" title="${rateTitle}">${lastPriceNote(it, i)}`}
       </td>
       <td class="num">
         ${isAdj ? dash : `<input type="number" value="${it.qty}" step="any" class="no-print${negCls}" style="width:75px;padding:4px 6px;border:1px solid ${isRet ? 'var(--ret)' : 'var(--border)'};border-radius:4px;text-align:right;font-size:13px;" onchange="changeQuoteQty(${i}, this.value)" title="Negative = material returned by the customer">
@@ -2915,8 +3074,20 @@ function renderQuote() {
       </td>
     </tr>`;
   }).join('');
+  // Round off (before VAT) joins the subtotal, so VAT is charged on the rounded figure.
+  const ro = roundOffValue;
+  const roVat = ro * vatMultiplier();
+  subtotal += ro;
+  subtotalVat += roVat;
   const vatAmt = subtotalVat - subtotal;
   const vatPct = parseFloat(document.getElementById('vatRate').value) || 0;
+  const signed = n => (n > 0 ? '+' : '') + fmtCommas(n);
+  const roundLabel = `<button class="subtle no-print" onclick="roundToWhole()" title="Fill Round Off so the Grand Total becomes a whole number" style="font-size:11px;">Round to whole</button> Round Off`;
+  const roundCell =
+    `<input type="number" step="0.01" value="${ro ? ro.toFixed(2) : ''}" placeholder="0.00" class="no-print" ` +
+    `style="width:110px;padding:4px 6px;border:1px solid var(--border);border-radius:4px;text-align:right;font-size:13px;" ` +
+    `onchange="setRoundOff(this.value)" onkeydown="if(event.key==='Enter')this.blur()" title="Round off before VAT (use a minus sign to subtract). VAT is worked out on the rounded subtotal.">` +
+    `<span class="print-block">${signed(ro)}</span>`;
   // Each row has explicit cells for every column. The label sits in a colspan
   // over Qty+Unit (cols 6-7) — both visible in print — so the colspan never
   // crosses the hidden Rate column (col 5). Crossing a hidden column makes
@@ -2940,11 +3111,12 @@ function renderQuote() {
     : '';
   tfoot.innerHTML =
     splitRows +
+    totalsRow('round-row' + (ro ? '' : ' no-print'), roundLabel, roundCell, signed(roVat)) +
     totalsRow('subtotal-row', 'Subtotal (excl. VAT)', fmtCommas(subtotal), fmtCommas(subtotal)) +
     totalsRow('vat-row',      `VAT (${vatPct}%) Amount`, '—',              fmtCommas(vatAmt))   +
     totalsRow('total-row',    'GRAND TOTAL (incl. VAT)', fmtCommas(subtotal),
               `<span style="color:#2c5a96">${fmtCommas(subtotalVat)}</span>`);
-  setPrintTotals({ delivered, returned, subtotal, vatPct, vatAmt, grandVat: subtotalVat });
+  setPrintTotals({ delivered, returned, roundOff: ro, subtotal, vatPct, vatAmt, grandVat: subtotalVat });
 }
 
 // The printed sheet carries no per-line prices and no totals block inside the
@@ -2959,6 +3131,7 @@ function setPrintTotals(t) {
   const row = (cls, label, value) =>
     `<div class="row ${cls}"><span class="lbl">${label}</span><span class="val">${value}</span></div>`;
   el.innerHTML =
+    (t.roundOff ? row('', 'Round Off', (t.roundOff > 0 ? '+' : '') + fmtCommas(t.roundOff)) : '') +
     row('sub', 'Subtotal (excl. VAT)', fmtCommas(t.subtotal)) +
     row('', `VAT (${t.vatPct}%) Amount`, fmtCommas(t.vatAmt)) +
     row('grand', 'GRAND TOTAL (incl. VAT)', 'AED ' + fmtCommas(t.grandVat));
@@ -2998,6 +3171,7 @@ function clearQuote() {
   if (quote.length === 0) return;
   if (!confirm('Clear all line items from the quote?')) return;
   quote = [];
+  setExtras(null);
   renderQuote();
 }
 
@@ -3046,7 +3220,8 @@ function quotationTotal(rec) {
     const line = unit * (it.qty || 0);
     total += isAdjustLine(it) ? line : line * vatMul;   // no VAT on a round off line
   });
-  return total + (parseFloat(rec.roundOff) || 0);   // legacy records: round off not yet a line
+  const ro = (rec.extras && parseFloat(rec.extras.roundOff)) || 0;   // round off box: before VAT
+  return total + ro * vatMul + (parseFloat(rec.roundOff) || 0);   // legacy records: round off not yet a line
 }
 
 // Save the current form state as a quotation. Updates the open record when
@@ -3065,6 +3240,7 @@ function saveCurrentQuotation(silent) {
   rec.quoteNo   = document.getElementById('quoteNo').value;
   delete rec.roundOff;          // superseded by the round off line in rec.lines
   rec.lines     = JSON.parse(JSON.stringify(quote));
+  rec.extras    = readExtras();
 
   if (!existing) {
     quotations.unshift(rec);
@@ -3097,6 +3273,7 @@ function loadQuotation(id) {
   }
 
   quote = JSON.parse(JSON.stringify(rec.lines || []));
+  setExtras(rec.extras);
   if (rec.alPrice != null) document.getElementById('alPrice').value = rec.alPrice;
   if (rec.vatRate != null) document.getElementById('vatRate').value = rec.vatRate;
   document.getElementById('quoteNo').value = rec.quoteNo || '';
@@ -3163,6 +3340,7 @@ function newQuotation() {
 function goToNextQuotation() {
   const savedId = quote.length > 0 ? saveCurrentQuotation(true) : null;
   quote = [];
+  setExtras(null);
   selectedCustomer = null;
   currentQuotationId = null;
   document.getElementById('custLookup').value = '';
@@ -3549,17 +3727,35 @@ async function generatePdfBlob() {
   });
 
   // ===== TOTALS =====
-  if (y > pageH - 35) { doc.addPage(); y = M; }
+  const ro = roundOffValue, roVat = ro * vatMultiplier();
+  subtotal += ro;
+  subtotalVat += roVat;
+  if (y > pageH - 35 - (ro ? 5 : 0)) { doc.addPage(); y = M; }
   y += 2;
+  const labelX = cols[5].x + cols[5].w - 1;
+  const colA = cols[6].x + cols[6].w - 1;
+  const colB = cols[7].x + cols[7].w - 1;
+
+  // Round off sits above the Subtotal line (before VAT), as on screen.
+  if (ro) {
+    y += 3;
+    const signed = n => (n > 0 ? '+' : '') + fmtCommas(n);
+    doc.setFontSize(9);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(...TEXT);
+    doc.text('Round Off', labelX, y, { align: 'right' });
+    doc.text(signed(ro), colA, y, { align: 'right' });
+    doc.setFont('helvetica', 'bold');
+    doc.text(signed(roVat), colB, y, { align: 'right' });
+    y += 2;
+  }
+
   doc.setDrawColor(...MUTED);
   doc.setLineWidth(0.5);
   doc.line(M + 118, y, pageW - M, y);
   y += 5;
 
   const vatAmt = subtotalVat - subtotal;
-  const labelX = cols[5].x + cols[5].w - 1;
-  const colA = cols[6].x + cols[6].w - 1;
-  const colB = cols[7].x + cols[7].w - 1;
 
   doc.setFontSize(9);
   doc.setFont('helvetica', 'bold');
@@ -3595,7 +3791,9 @@ async function generatePdfBlob() {
   // ===== SIGNATURES (Received By / Delivered By — signature line only) =====
   const sigGap = 14;
   const sigColW = (contentW - sigGap) / 2;
-  const sigY = Math.max(y + 8, pageH - M - 24);  // anchor near the bottom, but never on top of content
+  // Always at the very bottom of the page; if the totals reach that far, on a new page.
+  if (y + 8 > pageH - M - 24) doc.addPage();
+  const sigY = pageH - M - 24;
   const sigLeftX = M;
   const sigRightX = M + sigColW + sigGap;
 
@@ -3787,6 +3985,12 @@ function qbRowFor(it) {
     + (it.notes ? ' (' + it.notes + ')' : '');
   return [it.code, desc, String(it.qty), 'PC', '', '', fmt(unit), fmt(line), ''];
 }
+// All QuickBooks rows: the line items, plus the round off (before VAT) as its own row.
+function qbRows() {
+  const rows = quote.map(qbRowFor);
+  if (roundOffValue) rows.push(['ROUND-OFF', 'Round Off', '1', 'PC', '', '', fmt(roundOffValue), fmt(roundOffValue), '']);
+  return rows;
+}
 
 // Order of QuickBooks fields we actually populate. We skip COST (idx 4),
 // CLASS (idx 5), and TAX (idx 8) — those stay blank in QB, the user just tabs past them.
@@ -3807,12 +4011,13 @@ const QB_FIELD_PLAN = [
 function copyQuoteNextField() {
   if (quote.length === 0) { toast('Quote is empty'); return; }
   const fieldsPerRow = QB_FIELD_PLAN.length;
-  const total = quote.length * fieldsPerRow;
+  const allRows = qbRows();
+  const total = allRows.length * fieldsPerRow;
   if (qbNextFieldIdx >= total) qbNextFieldIdx = 0;
   const rowI   = Math.floor(qbNextFieldIdx / fieldsPerRow);
   const fieldI = qbNextFieldIdx % fieldsPerRow;
   const plan   = QB_FIELD_PLAN[fieldI];
-  const value  = qbRowFor(quote[rowI])[plan.idx];
+  const value  = allRows[rowI][plan.idx];
 
   qbNextFieldIdx = (qbNextFieldIdx + 1) % total;
   const nextRowI   = Math.floor(qbNextFieldIdx / fieldsPerRow);
@@ -3835,7 +4040,7 @@ function copyQuoteTSV() {
   // QuickBooks invoice columns (paste starting in the first ITEM cell):
   // ITEM | DESCRIPTION | QTY | KIND | COST | CLASS | UNIT PRICE (AED) | AMOUNT AED | TAX
   // COST, CLASS, TAX left blank so QuickBooks keeps its own values / lets you pick them.
-  const rows = quote.map(qbRowFor);
+  const rows = qbRows();
   // CRLF line endings for Windows / QuickBooks Desktop.
   const tsv = rows.map(r => r.join('\t')).join('\r\n');
   // HTML table — many Windows apps (incl. QuickBooks Desktop) honour the
@@ -3893,6 +4098,11 @@ function copyQuoteCSV() {
   if (anyReturns()) {
     rows.push(pad('Delivered', fmt(delivered), fmt(delivered)));
     rows.push(pad('Returned',  fmt(returned),  fmt(returned)));
+  }
+  if (roundOffValue) {
+    subtotal += roundOffValue;
+    subtotalVat += roundOffValue * vatMultiplier();
+    rows.push(pad('Round Off', fmt(roundOffValue), fmt(roundOffValue * vatMultiplier())));
   }
   rows.push(pad('Subtotal', fmt(subtotal), fmt(subtotal)));
   rows.push(pad('VAT', '', fmt(subtotalVat - subtotal)));
@@ -4286,6 +4496,10 @@ function doRefresh(what) {
     // A new, unsaved D.O. whose number someone else has just used moves on to the next free one.
     const box = document.getElementById('quoteNo'), v = box.value.trim();
     if (!currentQuotationId && (!v || quotations.some(q => q.id === v || q.quoteNo === v))) prefillNextQuoteNumber();
+    // Refresh the "Last price" notes, unless the user is typing in the D.O. table.
+    const typingInQuote = document.activeElement && document.getElementById('quoteTable').contains(document.activeElement);
+    if (quote.length && !typingInQuote) renderQuote();
+    if (currentMatch) updateResult();
   }
   if (what === 'customers') { loadCustomers(); document.getElementById('custCount').textContent = customers.length + ' customer' + (customers.length === 1 ? '' : 's'); renderCustomersList(); }
   if (what === 'catalog') { loadCatalog(); updateStats(); refreshTypeList(); }
