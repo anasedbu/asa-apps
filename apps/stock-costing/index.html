@@ -351,15 +351,46 @@ const MAX_SHIPPER_BILLS = 3;
    Shipment data goes through Store, PDF bills through FileStore.
    To move online later (e.g. Firebase + Firebase Storage),
    replace these two objects only. */
+/* Shipments are kept in IndexedDB. localStorage is shared by every ASA tool on
+   this site and only holds ~5 MB, so once the other tools fill it a save there fails.
+   The old localStorage copy (key below) is read once, moved over, then removed. */
 const Store = {
   key: 'asa_stock_costing_v1',
+  _db: null,
+  open(){
+    if(this._db) return Promise.resolve(this._db);
+    return new Promise((res, rej) => {
+      const r = indexedDB.open('asa_stock_costing_data', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('kv');
+      r.onsuccess = () => { this._db = r.result; res(this._db); };
+      r.onerror = () => rej(r.error);
+    });
+  },
+  /* old copy in localStorage (read straight away, so the page draws at once) */
   load(){
     try{ const raw = localStorage.getItem(this.key); const d = raw ? JSON.parse(raw) : []; return Array.isArray(d) ? d : []; }
     catch(e){ return []; }
   },
+  /* the copy in IndexedDB, or null if there is none yet */
+  async loadDb(){
+    const db = await this.open();
+    const json = await new Promise((res, rej) => {
+      const q = db.transaction('kv', 'readonly').objectStore('kv').get('shipments');
+      q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error);
+    });
+    if(typeof json !== 'string') return null;
+    try{ const d = JSON.parse(json); return Array.isArray(d) ? d : null; } catch(e){ return null; }
+  },
   save(list){
-    try{ localStorage.setItem(this.key, JSON.stringify(list)); return true; }
-    catch(e){ toast('Could not save on this device'); return false; }
+    const json = JSON.stringify(list);      // snapshot now; writes run in order
+    this.open().then(db => new Promise((res, rej) => {
+      const tx = db.transaction('kv', 'readwrite');
+      tx.objectStore('kv').put(json, 'shipments');
+      tx.oncomplete = res; tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error);
+    })).then(() => {
+      if(localStorage.getItem(this.key) !== null) localStorage.removeItem(this.key);   // frees space for the other tools
+    }).catch(() => toast('Could not save on this device'));
+    return true;
   }
 };
 
@@ -405,9 +436,11 @@ const csB64 = b => new Promise(r => { const fr = new FileReader(); fr.onload = (
 const _save = Store.save.bind(Store);
 const _fput = FileStore.put.bind(FileStore), _fget = FileStore.get.bind(FileStore), _fdel = FileStore.del.bind(FileStore);
 
+let csMemBox = {};                             // used when localStorage is full
 function csQueue(job){
   let box = {}; try { box = JSON.parse(localStorage.getItem(CS_OUTBOX) || '{}'); } catch(e){}
-  box[job.kind + ':' + job.id] = job; localStorage.setItem(CS_OUTBOX, JSON.stringify(box));
+  box[job.kind + ':' + job.id] = job;
+  try { localStorage.setItem(CS_OUTBOX, JSON.stringify(box)); } catch(e){ csMemBox[job.kind + ':' + job.id] = job; }
 }
 async function csSend(job){
   try{
@@ -433,14 +466,15 @@ async function csSend(job){
 }
 async function csFlush(){
   let box = {}; try { box = JSON.parse(localStorage.getItem(CS_OUTBOX) || '{}'); } catch(e){}
+  box = { ...box, ...csMemBox }; csMemBox = {};
   localStorage.removeItem(CS_OUTBOX);
   for (const j of Object.values(box)) await csSend(j);
 }
 
-/* every save sends only the shipments that changed */
+/* every save sends only the shipments that changed — even if this device could not keep a copy */
 Store.save = function(list){
   const ok = _save(list);
-  if (ok && CS.cloud && !CS.applying){
+  if (CS.cloud && !CS.applying){
     const now = new Map();
     for (const s of list){
       const js = JSON.stringify(s); now.set(s.id, js);
@@ -498,44 +532,91 @@ async function csSyncAll(){
   route();
 }
 
+/* changes to the shipment someone is typing in wait here until they leave the field */
+const csHeld = new Map();
+const csTyping = () => { const a = document.activeElement; return !!(a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && $('viewDetail').contains(a)); };
+
+/* apply one change from the cloud; true if this device's data changed */
+function csApplyChange(c){
+  const i = DB.findIndex(s => s.id === c.id);
+  const isOpen = current && current.id === c.id;
+  if (c.type === 'removed' || c.data.deleted){
+    csSent.delete(c.id);
+    if (i < 0) return false;
+    DB.splice(i, 1);
+    if (isOpen){ current = null; toast(`${c.data.by || 'Someone'} deleted this shipment`); location.hash = ''; }
+    return true;
+  }
+  const remote = csStrip({ ...c.data, id: c.id });
+  if (i >= 0 && (remote.updated || 0) < (DB[i].updated || 0)) return false;   // ours is newer
+  if (!remote.docs) remote.docs = { supplier:null, shipper:[], explain:null };
+  if (!remote.docs.stl) remote.docs.stl = [];
+  if (i < 0) DB.push(remote); else DB[i] = remote;
+  csSent.set(c.id, JSON.stringify(remote));
+  if (isOpen) openDetail(remote);      // show their numbers in the open shipment
+  return true;
+}
+
+function csAfterApply(who){
+  csApply();
+  if (!current) renderList();
+  if (who) toast('Shipments updated by ' + who);
+}
+
+/* the person left the field: apply what was held for the open shipment */
+function csReleaseHeld(){
+  if (!csHeld.size || csTyping()) return;
+  let who = '';
+  for (const c of csHeld.values()) if (csApplyChange(c)) who = c.data.by || who || 'the team';
+  csHeld.clear();
+  if (who) csAfterApply(who);
+}
+document.addEventListener('focusout', () => setTimeout(csReleaseHeld, 0));
+
 function csLive(){
-  ASACloud.watch(CS.vault, 'shipments', Date.now() - 10 * 60 * 1000, changes => {
+  if (CS.live) return; CS.live = true;
+  // ts > 0: every change, even from a device whose clock is behind this one
+  ASACloud.watch(CS.vault, 'shipments', 0, changes => {
     let touched = false, who = '';
     for (const c of changes){
       if (c.data.dev === ASACloud.deviceId()) continue;
-      const i = DB.findIndex(s => s.id === c.id);
-      // Someone is typing in this shipment right now — don't pull the form out from under them.
-      if (current && current.id === c.id){ toast(`${c.data.by || 'Someone'} also changed this shipment — the newest save wins`); continue; }
-      if (c.type === 'removed' || c.data.deleted){ if (i >= 0){ DB.splice(i, 1); touched = true; } csSent.delete(c.id); continue; }
-      const remote = csStrip({ ...c.data, id: c.id });
-      if (i < 0 || (remote.updated || 0) >= (DB[i].updated || 0)){
-        if (i < 0) DB.push(remote); else DB[i] = remote;
-        csSent.set(c.id, JSON.stringify(remote)); touched = true; who = c.data.by || who;
-      }
+      // Someone is typing in this shipment right now — hold it until they leave the field.
+      if (current && current.id === c.id && csTyping()){ csHeld.set(c.id, c); continue; }
+      if (csApplyChange(c)){ touched = true; who = c.data.by || who; }
     }
-    if (!touched) return;
-    csApply();
-    if (!current) renderList();
-    if (who) toast('Shipments updated by ' + who);
+    if (touched) csAfterApply(who);
   }).catch(() => {});
+  // back online: send what is waiting and pick up what others changed
+  window.addEventListener('online', () => csSyncAll().catch(() => {}));
 }
 
 ASADeviceGate.open({ tool:'costing', prefix:'sc', title:'Stock Costing' }).then(async ctx => {
+  await dbReady;
   CS = { ...CS, ...ctx };
   if (!CS.cloud) return;
-  try { await csSyncAll(); csLive(); }
+  try { await csSyncAll(); }
   catch(e){ toast('Working offline — changes will sync later'); }
+  csLive();
 });
 
 let DB = Store.load();
 let current = null;          // shipment open in the detail view
 
 /* older shipments: add the docs block; move the old default rate to 3.685 */
-DB.forEach(s => {
-  if(!s.docs) s.docs = {supplier:null, shipper:[], explain:null};
-  if(!s.docs.stl) s.docs.stl = [];
-  if(+s.fx === 3.6725) s.fx = FX_DEFAULT;
-});
+function upgrade(list){
+  list.forEach(s => {
+    if(!s.docs) s.docs = {supplier:null, shipper:[], explain:null};
+    if(!s.docs.stl) s.docs.stl = [];
+    if(+s.fx === 3.6725) s.fx = FX_DEFAULT;
+  });
+}
+upgrade(DB);
+
+/* the real copy lives in IndexedDB; the first time, move the old localStorage copy there */
+const dbReady = Store.loadDb().then(list => {
+  if(list){ upgrade(list); DB = list; route(); }
+  else if(DB.length) _save(DB);
+}).catch(() => {});
 
 /* ---------- Helpers ---------- */
 const $ = id => document.getElementById(id);
@@ -598,7 +679,7 @@ function touch(){
   if(!current) return;
   current.updated = Date.now();
   clearTimeout(saveT);
-  saveT = setTimeout(()=>{ if(Store.save(DB)) $('saved').textContent = 'Saved on this device'; }, 250);
+  saveT = setTimeout(()=>{ if(Store.save(DB)) $('saved').textContent = CS.cloud ? 'Saved · shared with the team' : 'Saved on this device'; }, 250);
 }
 function isBlank(s){
   const d = s.docs || {};
