@@ -12,6 +12,7 @@
 <script src="../shared/asa-cloud.js"></script>
 <script src="../shared/asa-gate.js" data-app="admin" data-chip="off"></script>
 <script src="../shared/asa-materials.js"></script>
+<script src="../shared/asa-backup.js"></script>
 <style>
   :root{--navy:#262262;--grey:#E2E2E2;--ink:#1b1946;--muted:#6b6a86;--line:#d9d9e2;--red:#b42318;--green:#157f4a;
     --display:'Bebas Neue','Arial Narrow',Impact,sans-serif;--body:'Barlow',system-ui,-apple-system,'Segoe UI',sans-serif}
@@ -63,6 +64,7 @@
 
 <main>
   <div class="card" id="pplCard"></div>
+  <div class="card" id="bakCard" style="margin-top:18px"></div>
   <div class="card" id="useCard" style="margin-top:18px"></div>
   <div class="card" id="devCard" style="margin-top:18px"></div>
   <div class="card" id="mtCard" style="margin-top:18px"></div>
@@ -75,6 +77,11 @@
   table.access th.tool{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;font-size:11px;padding:8px 4px;height:175px;text-align:left}
   table.access td.tick{text-align:center;padding:6px 4px}
   table.access input[type=checkbox]{width:18px;height:18px;cursor:pointer;accent-color:#262262}
+  table.bak td.n,table.bak th.n{text-align:right;font-variant-numeric:tabular-nums}
+  #bakCard label.opt{display:flex;gap:10px;align-items:flex-start;margin-top:10px;font-size:14px;cursor:pointer}
+  #bakCard input[type=checkbox]{width:18px;height:18px;flex:none;accent-color:#262262}
+  #bakCard ul{margin:6px 0 0 20px;font-size:13px}
+  #bakCard button[disabled]{opacity:.5;cursor:not-allowed}
   .pend{background:#fff8e6;border:1px solid #f3d38a;border-radius:12px;padding:14px;margin:12px 0}
   .pend .ticks{display:flex;flex-wrap:wrap;gap:8px 14px;margin:10px 0}
   .pend .ticks label{display:flex;align-items:center;gap:6px;font-size:14px;cursor:pointer}
@@ -92,7 +99,7 @@ let people = [], devices = [];
 
 function only(title, msg) {
   $('pplCard').innerHTML = `<h2>${esc(title)}</h2><p class="hint">${esc(msg || '')}</p>`;
-  ['useCard', 'devCard', 'mtCard', 'matCard', 'numCard'].forEach(id => $(id).style.display = 'none');
+  ['bakCard', 'useCard', 'devCard', 'mtCard', 'matCard', 'numCard'].forEach(id => $(id).style.display = 'none');
 }
 
 /* ------------------------------------------------------------ PEOPLE + ACCESS */
@@ -198,6 +205,127 @@ async function deleteP(username) {
     devices = devices.filter(d => d.username !== username);
     renderPeople({ ok: true, text: `${p.name}'s account has been deleted.` }); renderDevices();
   } catch (err) { alert(ASACloud.friendly(err)); }
+}
+
+/* ------------------------------------------------------------ BACKUP & RESTORE */
+const BAK = { busy: false, file: null, cmp: null, note: null };
+const num = n => Number(n || 0).toLocaleString('en-US');
+const list = a => a && a.length ? `<ul>${a.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
+window.addEventListener('beforeunload', e => { if (BAK.busy) e.preventDefault(); });
+
+function renderBackup() {
+  let last = null; try { last = JSON.parse(localStorage.getItem('asa:lastBackup')); } catch (e) {}
+  const days = last ? Math.floor((Date.now() - last.at) / 86400000) : null, ok = ASABackup.supported();
+  const n = BAK.note;
+  $('bakCard').innerHTML = `
+    <h2>Backup &amp; restore</h2>
+    <p class="hint">One file with everything in the ASA cloud: every tool, PDF, photo, customer, material, signature and account.
+      Keep it somewhere private, with a copy off this computer. Passwords are not in the file.</p>
+    <p style="margin-top:12px;font-size:14px;${!last || days >= 7 ? 'color:var(--red);font-weight:600' : ''}">${last
+      ? `Last complete backup from this browser: ${when(last.at)} (${num(last.records)} records)${days >= 7 ? `, ${days} days ago. Time for a new one.` : ''}`
+      : 'No complete backup has been made from this browser yet.'}</p>
+    ${ok ? `<div class="row"><button class="primary" id="bakGo" ${BAK.busy ? 'disabled' : ''}>Download a backup</button>
+      <button id="bakPick" ${BAK.busy ? 'disabled' : ''}>Restore from a backup file…</button>
+      <input type="file" id="bakFile" accept=".gz" style="display:none"></div>`
+      : '<p class="msg">This browser is too old for backups. Please use an up-to-date Chrome, Edge, Safari or Firefox.</p>'}
+    <div id="bakMsg" role="status" style="font-size:14px;margin-top:12px;color:${n ? n.ok ? 'var(--green)' : 'var(--red)' : 'var(--muted)'}">${n ? esc(n.text) + list(n.items) : ''}</div>
+    <div id="bakRestore">${BAK.cmp ? restoreHtml() : ''}</div>`;
+  if (!ok) return;
+  $('bakGo').onclick = () => bakRun(async () => { BAK.note = await makeBackup(); });
+  $('bakPick').onclick = () => $('bakFile').click();
+  $('bakFile').onchange = e => e.target.files[0] && openBackup(e.target.files[0]);
+  if (BAK.cmp) wireRestore();
+}
+function bakSay(t) { const m = $('bakMsg'); m.style.color = 'var(--muted)'; m.textContent = t + ' Keep this page open.'; }
+// One job at a time; whatever happens, the card is drawn again with the result.
+async function bakRun(job) {
+  if (BAK.busy) return;
+  BAK.busy = true; BAK.note = null; renderBackup();
+  try { await job(); } catch (err) { console.error(err); BAK.note = { text: ASACloud.friendly(err) }; }
+  finally { BAK.busy = false; renderBackup(); }
+}
+async function makeBackup() {
+  bakSay('Starting…');
+  const r = await ASABackup.create(t => bakSay(t + '.'));
+  const a = document.createElement('a'); a.href = URL.createObjectURL(r.blob); a.download = r.name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  const size = (r.blob.size / 1048576).toFixed(1) + ' MB';
+  if (r.problems.length) return { text: `NOT COMPLETE: ${r.name} (${num(r.records)} records, ${size}) was saved, but these parts could not be read:`, items: r.problems };
+  localStorage.setItem('asa:lastBackup', JSON.stringify({ at: Date.now(), records: r.records }));
+  return { ok: true, text: `Backup complete: ${r.name}, ${num(r.records)} records, ${size}. Check that it is in your Downloads folder.` };
+}
+
+function openBackup(file) {
+  BAK.file = BAK.cmp = null;
+  return bakRun(async () => {
+    bakSay('Opening the file…');
+    BAK.file = await ASABackup.read(file);
+    await compareBackup();
+  });
+}
+async function compareBackup() {
+  BAK.cmp = null; $('bakRestore').innerHTML = '';
+  bakSay('Comparing with the cloud…');
+  BAK.cmp = await ASABackup.compare(BAK.file, t => bakSay(t + '.'));
+}
+function restoreHtml() {
+  const { head, end, device } = BAK.file, rows = BAK.cmp.rows;
+  const other = head.project !== ASA_CONFIG.firebase.projectId;
+  const cell = (r, k) => `<td class="n">${r[k] ? `<b>${num(r[k])}</b>` : '<small>0</small>'}</td>`;
+  return `<div class="pend" style="background:#f7f7fa;border-color:var(--line)">
+    <h2 style="font-size:20px">Backup of ${when(head.at)}</h2>
+    <p class="hint">${num(end.records)} records. Records that are in the cloud but not in this file are always left alone.</p>
+    ${other ? '<p class="msg">This backup comes from a different Firebase project. That is right if you are moving to a new one.</p>' : ''}
+    ${end.problems.length ? `<div class="msg">This backup was not complete when it was made:${list(end.problems)}</div>` : ''}
+    ${BAK.cmp.problems.length ? `<div class="msg">These parts of the cloud could not be read, so they will not be touched:${list(BAK.cmp.problems)}</div>` : ''}
+    <div class="grid-wrap"><table class="bak">
+      <thead><tr><th></th><th>Part</th><th class="n">In backup</th><th class="n">Missing now</th><th class="n">Deleted since</th><th class="n">Changed since</th></tr></thead>
+      <tbody>${rows.map(r => `<tr><td><input type="checkbox" data-set="${r.id}" aria-label="${esc(r.name)}" ${r.log ? '' : 'checked'}></td>
+        <td>${esc(r.name)}</td><td class="n">${num(r.total)}</td>${cell(r, 'missing')}${cell(r, 'deleted')}${cell(r, 'changed')}</tr>`).join('')}</tbody></table></div>
+    <label class="opt"><input type="checkbox" data-state="missing" checked><span><b>Put back what is missing.</b> Use this when data was lost.
+      It can also bring back quotations, drawings, tax invoices, contracts and powder coating jobs that someone deleted on purpose.</span></label>
+    <label class="opt"><input type="checkbox" data-state="deleted"><span><b>Bring back what was deleted since the backup.</b></span></label>
+    <label class="opt"><input type="checkbox" data-state="changed"><span><b>Undo changes made since the backup.</b> Newer work in those records is replaced.
+      A backup of today's data downloads first.</span></label>
+    <div class="row"><button class="primary" id="bakPut">Restore</button><button id="bakClose">Close</button></div>
+    ${device.length ? `<p class="hint" style="margin-top:14px">The file also holds ${num(device.length)} items that were saved only on the device that made it
+      (drafts, tax invoices and drawings not yet shared). <button id="bakDev">Put them on this device</button></p>` : ''}</div>`;
+}
+const bakPicked = () => ({
+  sets: [...document.querySelectorAll('#bakCard [data-set]:checked')].map(i => i.dataset.set),
+  states: [...document.querySelectorAll('#bakCard [data-state]:checked')].map(i => i.dataset.state)
+});
+const bakCount = p => BAK.cmp.rows.filter(r => p.sets.includes(r.id)).reduce((a, r) => a + p.states.reduce((x, s) => x + r[s], 0), 0);
+function wireRestore() {
+  const paint = () => { const c = bakCount(bakPicked()); $('bakPut').textContent = c ? `Restore ${num(c)} records` : 'Nothing to restore'; $('bakPut').disabled = BAK.busy || !c; };
+  document.querySelectorAll('#bakCard [data-set],#bakCard [data-state]').forEach(i => i.onchange = paint);
+  paint();
+  $('bakClose').disabled = BAK.busy;
+  $('bakClose').onclick = () => { BAK.file = BAK.cmp = BAK.note = null; renderBackup(); };
+  $('bakPut').onclick = () => putBack(bakPicked());
+  if ($('bakDev')) { $('bakDev').disabled = BAK.busy; $('bakDev').onclick = () => bakRun(async () => {
+    const r = await ASABackup.restoreDevice(BAK.file);
+    BAK.note = { ok: true, text: `${num(r.saved)} items put on this device. ${num(r.total - r.saved)} were already here and were left as they are.` };
+  }); }
+}
+function putBack(pick) {
+  const undo = pick.states.includes('changed') && BAK.cmp.rows.some(r => pick.sets.includes(r.id) && r.changed);
+  if (!confirm(`Restore ${num(bakCount(pick))} records into the live ASA cloud, for everyone?` +
+    (undo ? '\n\nThis replaces newer versions of some records. A backup of today\'s data downloads first.' : ''))) return;
+  bakRun(async () => {
+    if (undo) {
+      const safe = await makeBackup();
+      if (!safe.ok) { BAK.note = { text: 'Nothing was restored, because the backup of today\'s data was not complete:', items: safe.items }; return; }
+    }
+    const r = await ASABackup.restore(BAK.file, BAK.cmp, pick, (d, t) => bakSay(`Restoring ${num(d)} of ${num(t)} records.`));
+    BAK.note = r.stopped
+      ? { text: `Stopped after ${num(r.saved)} of ${num(r.total)} records: ${r.stopped} What was restored is safe. Open the backup file again to continue with the rest.` }
+      : r.refused.length ? { text: `${num(r.saved)} of ${num(r.total)} records restored. The cloud refused these:`, items: r.refused }
+      : { ok: true, text: `Done: ${num(r.saved)} records restored. Ask everyone to refresh their tools, and check the next quotation number at the bottom of this page.` };
+    BAK.cmp = null;
+    if (!r.stopped) await compareBackup().catch(() => {});       // show what is left
+    loadPeople(); loadDevices(); loadMaterials(); loadNumbers();
+  });
 }
 
 /* ------------------------------------------------------------ WHO OPENED WHAT */
@@ -386,7 +514,7 @@ ASAGate.ready.then(s => {
   if (!ASACloud.configured()) return only('Logged in as admin',
     'The cloud is not connected yet. Once the Firebase setup is done you will approve sign-ups here, tick which tools each person may use, and see every login.');
   if (s.offline) return only('Offline', 'Connect to the internet to manage people.');
-  loadPeople(); loadUse(); loadDevices(); loadMT(); loadMaterials(); loadNumbers();
+  renderBackup(); loadPeople(); loadUse(); loadDevices(); loadMT(); loadMaterials(); loadNumbers();
 });
 </script>
 </body>

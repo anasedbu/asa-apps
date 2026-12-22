@@ -62,6 +62,18 @@
   const st = document.createElement('style'); st.textContent = css;
   document.head.appendChild(st);
 
+  /* Downloading or uploading a tool's whole data is for the admin only. These are the tools' own
+     Backup / Restore / Portable Copy / JSON buttons; everyone else does not see them.
+     New button of this kind: give it class="asa-admin-only". */
+  const ADMIN_ONLY = ['.asa-admin-only', '#btnBackup', '#btnRestore', '#btnExport', '#btnImport', '#backupBtn', '#backupMenu',
+    '[data-act="backup"]', '[data-act="restore"]', '[data-act="portable"]',
+    '[onclick="exportBackup()"]', '[onclick="downloadPortableCopy()"]', '[onclick="exportCatalog()"]', '[onclick="exportCustomers()"]',
+    '[onclick*="importInput"]', '[onclick*="importFile"]', '[onclick*="importCopyFile"]', '[onclick*="custJsonFile"]'];
+  function hideAdminOnly() {
+    const a = document.createElement('style'); a.textContent = ADMIN_ONLY.join() + '{display:none!important}';
+    document.head.appendChild(a);
+  }
+
   function whenBody(fn) { document.body ? fn() : document.addEventListener('DOMContentLoaded', fn); }
   const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const brand = `<div class="g-brand"><img src="${base}assets/asa-mark.svg" alt="ASA"><div>Al Sahlawi<br>Aluminum L.L.C</div></div>`;
@@ -185,6 +197,7 @@
       if (!fresh && !sess.setup) C.verify(APP).then(ok => { if (!ok || C.hasTool(APP)) location.reload(); });
       return;
     }
+    if (sess.role !== 'admin') hideAdminOnly();
     document.documentElement.classList.remove('asa-locked');
     if (CHIP) whenBody(() => {
       const c = document.createElement('div'); c.id = 'asaChip'; c.className = 'no-print';
