@@ -289,6 +289,20 @@
     <div class="empty hidden" id="activeEmpty"><div class="big">🏭</div>Nothing on the floor right now.<br>Tap ➕ to add a job.</div>
   </div>
   <div id="doneView" class="hidden">
+    <div id="pcClean" class="setup hidden" style="background:#1d1b4d;border-color:#3b3780;color:#e2e2f2;margin-bottom:12px">
+      <b>Admin — free up space.</b> Deletes finished jobs and their photos for good. Jobs still on the floor are never touched.
+      Make a backup on the Admin page first if you may need them again.
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px">
+        <label for="pcCleanAge">Finished more than</label>
+        <select id="pcCleanAge" onchange="pcCleanReset()" style="font:inherit;padding:8px;border-radius:9px">
+          <option value="3">3 months ago</option><option value="6" selected>6 months ago</option>
+          <option value="12">1 year ago</option><option value="24">2 years ago</option>
+        </select>
+        <button class="morebtn" id="pcCleanFind" onclick="pcCleanFind()" style="width:auto;margin:0;padding:8px 14px">Find them</button>
+      </div>
+      <div id="pcCleanMsg" role="status" style="margin-top:8px"></div>
+      <button class="morebtn hidden" id="pcCleanGo" onclick="pcCleanGo()" style="margin:10px 0 0;background:#8a1f17;color:#fff"></button>
+    </div>
     <div class="searchwrap">
       <span class="ico">🔎</span>
       <input id="searchBox" type="search" placeholder="Search by customer or RAL…" oninput="onSearch()">
@@ -1072,8 +1086,54 @@ function updateAdminUI(){
   $('lockBtn').classList.add('hidden');
   $('fab').classList.toggle('hidden', !isAdmin);
   const imp = $('pcImportBar'); if (imp) imp.classList.toggle('hidden', !(PC.admin && PC.cloud));
+  const cl = $('pcClean'); if (cl) cl.classList.toggle('hidden', !(PC.admin && PC.cloud));
 }
 function openPin(){ toast(PC.cloud ? 'You can make changes on this device' : 'Connect to the internet to make changes', PC.cloud ? 'ok' : 'err'); }
+
+/* ---------- admin: delete old finished jobs to free up cloud space ---------- */
+let pcOld = null, pcCleaning = false;
+function pcCleanReset(){ pcOld = null; $('pcCleanMsg').textContent = ''; $('pcCleanGo').classList.add('hidden'); }
+async function pcCleanFind(){
+  if (!PC.admin || !PC.cloud || pcCleaning) return;
+  pcCleanReset();
+  const months = +$('pcCleanAge').value, cut = new Date(); cut.setMonth(cut.getMonth() - months);
+  $('pcCleanMsg').textContent = 'Looking…';
+  try {
+    const { sdk, db: fdb } = FS;
+    const snap = await sdk.getDocsFromServer(sdk.query(sdk.collection(fdb, 'apps', PC.vault, 'jobs'),
+      sdk.where('doneAt', '<', sdk.Timestamp.fromMillis(cut.getTime()))));
+    pcOld = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(j => j.status === 'done');
+    const photos = pcOld.reduce((n, j) => n + (+j.imgCount || (j.images || []).length || 0), 0);
+    if (!pcOld.length) { $('pcCleanMsg').textContent = 'No finished jobs older than ' + cut.toLocaleDateString('en-GB', { dateStyle: 'medium' }) + '.'; return; }
+    $('pcCleanMsg').textContent = pcOld.length + ' finished job(s) from before ' + cut.toLocaleDateString('en-GB', { dateStyle: 'medium' }) +
+      ', with ' + photos + ' photo(s). Photos use most of the space.';
+    $('pcCleanGo').textContent = 'Delete these ' + pcOld.length + ' job(s) and their photos';
+    $('pcCleanGo').classList.remove('hidden');
+  } catch (e) { pcOld = null; $('pcCleanMsg').textContent = 'Could not look: ' + ASACloud.friendly(e); }
+}
+async function pcCleanGo(){
+  if (!PC.admin || !pcOld || !pcOld.length || pcCleaning) return;
+  if (!confirm('Delete ' + pcOld.length + ' finished job(s) and all their photos for everyone?\n\nThis cannot be undone. Only a backup can bring them back.')) return;
+  pcCleaning = true;
+  const btn = $('pcCleanGo'), list = pcOld.slice(), { sdk, db: fdb } = FS;
+  const ref = (c, id) => sdk.doc(fdb, 'apps', PC.vault, c, id);
+  btn.disabled = true; $('pcCleanFind').disabled = true;
+  let done = 0;
+  try {
+    for (let i = 0; i < list.length; i += 200) {        // a job and its photos go together: 400 deletions a batch
+      const b = sdk.writeBatch(fdb);
+      list.slice(i, i + 200).forEach(j => { b.delete(ref('photos', j.id)); b.delete(ref('jobs', j.id)); });
+      await b.commit();
+      done = Math.min(i + 200, list.length);
+      list.slice(i, i + 200).forEach(j => photoCache.delete(j.id));
+      btn.textContent = 'Deleting… ' + done + ' of ' + list.length;
+    }
+    pcCleanReset(); $('pcCleanMsg').textContent = 'Deleted ' + done + ' old job(s) and their photos. Check the space left on the Admin page.';
+    toast('Deleted ' + done + ' old jobs', 'ok');
+  } catch (e) {
+    pcCleanReset(); $('pcCleanMsg').textContent = 'Stopped after ' + done + ' of ' + list.length + ': ' + ASACloud.friendly(e) + ' Press "Find them" to carry on.';
+  } finally { pcCleaning = false; btn.disabled = false; $('pcCleanFind').disabled = false; }
+}
 
 /* ---------- admin: one-time import from the old powder-tracker database ---------- */
 const OLD_PROJECT = 'powder-tracker-9fd10', OLD_KEY = 'AIzaSyBLxiB8V4yPFqBHgfNMfhFA9Qa5M2hwJdk';
