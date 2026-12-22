@@ -65,6 +65,7 @@
 <main>
   <div class="card" id="pplCard"></div>
   <div class="card" id="bakCard" style="margin-top:18px"></div>
+  <div class="card" id="stoCard" style="margin-top:18px"></div>
   <div class="card" id="useCard" style="margin-top:18px"></div>
   <div class="card" id="devCard" style="margin-top:18px"></div>
   <div class="card" id="mtCard" style="margin-top:18px"></div>
@@ -82,6 +83,9 @@
   #bakCard input[type=checkbox]{width:18px;height:18px;flex:none;accent-color:#262262}
   #bakCard ul{margin:6px 0 0 20px;font-size:13px}
   #bakCard button[disabled]{opacity:.5;cursor:not-allowed}
+  .meter{height:14px;background:var(--grey);border-radius:7px;overflow:hidden;margin:10px 0 6px;max-width:640px}
+  .meter i{display:block;height:100%;background:var(--navy)}
+  .meter.warn i{background:#c77700} .meter.full i{background:var(--red)}
   .pend{background:#fff8e6;border:1px solid #f3d38a;border-radius:12px;padding:14px;margin:12px 0}
   .pend .ticks{display:flex;flex-wrap:wrap;gap:8px 14px;margin:10px 0}
   .pend .ticks label{display:flex;align-items:center;gap:6px;font-size:14px;cursor:pointer}
@@ -99,7 +103,7 @@ let people = [], devices = [];
 
 function only(title, msg) {
   $('pplCard').innerHTML = `<h2>${esc(title)}</h2><p class="hint">${esc(msg || '')}</p>`;
-  ['bakCard', 'useCard', 'devCard', 'mtCard', 'matCard', 'numCard'].forEach(id => $(id).style.display = 'none');
+  ['bakCard', 'stoCard', 'useCard', 'devCard', 'mtCard', 'matCard', 'numCard'].forEach(id => $(id).style.display = 'none');
 }
 
 /* ------------------------------------------------------------ PEOPLE + ACCESS */
@@ -328,6 +332,49 @@ function putBack(pick) {
   });
 }
 
+/* ------------------------------------------------------------ STORAGE */
+const STO = { busy: false, err: '' };
+const mb = b => b < 1048576 ? Math.ceil(b / 1024).toLocaleString('en-US') + ' KB' : (b / 1048576).toLocaleString('en-US', { maximumFractionDigits: b < 1048576 * 10 ? 1 : 0 }) + ' MB';
+function renderStorage() {
+  let r = null; try { r = JSON.parse(localStorage.getItem('asa:storage')); } catch (e) {}
+  const pct = r ? Math.min(100, r.total / r.limit * 100) : 0;
+  $('stoCard').innerHTML = `
+    <div class="row" style="margin-top:0;justify-content:space-between">
+      <div><h2>Storage</h2>
+        <p class="hint">How much of the free 1 GB the ASA cloud uses. Checking reads every record once
+          (about ${r ? num(r.records) : 'as many reads as there are records'}; the free limit is 50,000 a day), so it runs only when you ask.</p></div>
+      <div class="acts"><button class="primary" id="stoGo" ${STO.busy ? 'disabled' : ''}>${STO.busy ? 'Checking…' : 'Check now'}</button></div>
+    </div>
+    <div id="stoMsg" style="font-size:14px;margin-top:10px;color:${STO.err ? 'var(--red)' : 'var(--muted)'}">${esc(STO.err)}</div>
+    ${r ? `
+      <div class="stats">
+        <div class="stat"><b>${mb(Math.max(0, r.limit - r.total))}</b><span>Left (about)</span></div>
+        <div class="stat"><b>${mb(r.total)}</b><span>Used (about)</span></div>
+        <div class="stat"><b>${pct.toFixed(1)}%</b><span>Of 1 GB</span></div>
+        <div class="stat"><b>${num(r.records)}</b><span>Records</span></div>
+      </div>
+      <div class="meter ${pct >= 90 ? 'full' : pct >= 75 ? 'warn' : ''}" role="img" aria-label="${pct.toFixed(1)}% of the free storage used"><i style="width:${pct}%"></i></div>
+      <p class="hint">Checked ${when(r.at)}. Your data is ${mb(r.data)}; the search indexes Firebase keeps for it are about ${mb(r.index)} more.
+        This is an estimate: Firebase's own figure can differ by a few percent. ${pct >= 75 ? '<b>Running low: large PDFs and photos use the most space.</b>' : ''}</p>
+      ${r.problems.length ? `<div class="msg">Not counted, because the cloud refused to show them:${list(r.problems)}</div>` : ''}
+      <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">Space used by each part</summary>
+        <table class="bak"><thead><tr><th>Part</th><th class="n">Records</th><th class="n">Space (about)</th><th class="n">Share</th></tr></thead>
+        <tbody>${r.sets.map(s => `<tr><td>${esc(s.name)}</td><td class="n">${num(s.records)}</td><td class="n">${mb(s.data + s.index)}</td>
+          <td class="n">${r.total ? ((s.data + s.index) / r.total * 100).toFixed(1) : 0}%</td></tr>`).join('')}</tbody></table></details>`
+      : '<p class="hint" style="margin-top:8px">Not checked yet.</p>'}`;
+  $('stoGo').onclick = checkStorage;
+}
+async function checkStorage() {
+  if (STO.busy) return;
+  STO.busy = true; STO.err = ''; renderStorage();
+  try {
+    const r = await ASABackup.measure(n => { $('stoMsg').textContent = `Reading… ${num(n)} records so far.`; });
+    if (!r.records) throw new Error('Nothing could be read from the cloud. ' + (r.problems[0] || ''));
+    localStorage.setItem('asa:storage', JSON.stringify(r));
+  } catch (err) { STO.err = ASACloud.friendly(err); }
+  finally { STO.busy = false; renderStorage(); }
+}
+
 /* ------------------------------------------------------------ WHO OPENED WHAT */
 async function loadUse() {
   $('useCard').innerHTML = '<p class="hint">Loading tool activity…</p>';
@@ -514,7 +561,7 @@ ASAGate.ready.then(s => {
   if (!ASACloud.configured()) return only('Logged in as admin',
     'The cloud is not connected yet. Once the Firebase setup is done you will approve sign-ups here, tick which tools each person may use, and see every login.');
   if (s.offline) return only('Offline', 'Connect to the internet to manage people.');
-  renderBackup(); loadPeople(); loadUse(); loadDevices(); loadMT(); loadMaterials(); loadNumbers();
+  renderBackup(); renderStorage(); loadPeople(); loadUse(); loadDevices(); loadMT(); loadMaterials(); loadNumbers();
 });
 </script>
 </body>

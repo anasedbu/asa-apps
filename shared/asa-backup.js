@@ -387,5 +387,55 @@
     return { saved, total: b.device.length };
   }
 
-  window.ASABackup = { SETS, supported: () => typeof CompressionStream === 'function', create, read, compare, restore, restoreDevice };
+  /* ---------- how much space the cloud uses ----------
+     Firebase gives a web page no "space used" number, so every record is read once and
+     sized the way Firestore counts it (firebase.google.com/docs/firestore/storage-size).
+     Indexes, which Firestore also keeps for every field, are estimated on top. */
+  const utf8 = s => { let n = 0; for (const ch of s) { const c = ch.codePointAt(0); n += c < 0x80 ? 1 : c < 0x800 ? 2 : c < 0x10000 ? 3 : 4; } return n; };
+  const strSize = s => utf8(s) + 1;
+  function valSize(v) {
+    if (v === null || v === undefined || typeof v === 'boolean') return 1;
+    if (typeof v === 'number') return 8;
+    if (typeof v === 'string') return strSize(v);
+    if (Array.isArray(v)) return v.reduce((a, x) => a + valSize(x), 0);
+    if (typeof v.toDate === 'function') return 8;
+    return Object.keys(v).reduce((a, k) => a + strSize(k) + valSize(v[k]), 0);
+  }
+  const nameSize = path => path.split('/').reduce((a, s) => a + strSize(s), 0) + 16;
+  // Each field is indexed twice (up and down), with its value cut at 1,500 bytes; array items once more each.
+  function indexSize(v, name, field) {
+    if (v && typeof v === 'object' && !Array.isArray(v) && typeof v.toDate !== 'function')
+      return Object.keys(v).reduce((a, k) => a + indexSize(v[k], name, field + strSize(k)), 0);
+    const entry = x => name + field + Math.min(valSize(x), 1500) + 32;
+    return 2 * entry(v) + (Array.isArray(v) ? v.reduce((a, x) => a + entry(x), 0) : 0);
+  }
+  function docSize(path, d) {
+    const name = nameSize(path);
+    return { data: name + valSize(d) + 32, index: Object.keys(d).reduce((a, k) => a + indexSize(d[k], name, strSize(k)), 0) };
+  }
+  async function measure(progress) {
+    const cloud = await admin();
+    const sets = SETS.map(s => ({ id: s.id, name: s.name, records: 0, data: 0, index: 0 }));
+    const by = Object.fromEntries(sets.map(s => [s.id, s])), problems = [], devices = [];
+    let n = 0;
+    const count = set => (p, d) => {
+      const z = docSize(p, d), s = by[set];
+      s.records++; s.data += z.data; s.index += z.index;
+      if (++n % 50 === 0 && progress) progress(n);
+    };
+    await pool(SETS.flatMap(s => s.colls.map(k => ({ ...k, set: s }))), 4, async k => {
+      const add = count(k.set.id);
+      try { await eachDoc(cloud, k.c, k.big, (p, d) => { if (k.c === 'devices') devices.push(idOf(p)); add(p, d); }); }
+      catch (e) { problems.push(`${k.set.name} (${k.c.split('/').pop()}): ${why(e)}`); }
+    });
+    const refused = new Set();
+    await pool(devices, 8, async id => { try { await eachDoc(cloud, `devices/${id}/logins`, false, count('logs')); } catch (e) { refused.add(why(e)); } });
+    refused.forEach(m => problems.push('Login history: ' + m));
+    const data = sets.reduce((a, s) => a + s.data, 0), index = sets.reduce((a, s) => a + s.index, 0);
+    return { at: Date.now(), limit: LIMIT, records: n, data, index, total: data + index,
+      sets: sets.filter(s => s.records).sort((a, b) => (b.data + b.index) - (a.data + a.index)), problems };
+  }
+  const LIMIT = 1024 ** 3;           // free (Spark) plan: 1 GiB stored
+
+  window.ASABackup = { SETS, supported: () => typeof CompressionStream === 'function', create, read, compare, restore, restoreDevice, measure, docSize };
 })();
