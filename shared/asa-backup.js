@@ -43,6 +43,7 @@
     { id: 'work-tracker', name: 'Work Tracker', colls: [{ c: 'apps/wt-data/photoData', big: 1, part: id => `apps/wt-data/photos/${id}` }, { c: 'apps/wt-data/photos' }, { c: 'apps/wt-data/jobs', live: 1, ver: '_u' }] },
     { id: 'material-tracker', name: 'Material Tracker', colls: ['custom_items', 'used', 'contracts'].map(x => ({ c: 'apps/material-tracker/' + x, live: 1 })) },
     { id: 'powder', name: 'Powder Coating', colls: [{ c: 'apps/pc-data/photos', big: 1 }, { c: 'apps/pc-data/jobs', big: 1 }] },
+    { id: 'vendors', name: 'Vendor List', colls: [{ c: 'apps/vendor-data/categories' }, { c: 'apps/vendor-data/vendors' }] },
     { id: 'stock', name: 'Stock Inventory', colls: [{ c: 'apps/st-data/items', live: 1 }, { c: 'apps/st-data/settings', live: 1 }] },
     { id: 'costing', name: 'Stock Costing', colls: pdfSet('sc-data', 'shipments', 'updated') },
     { id: 'procurement', name: 'Procurement', colls: pdfSet('pr-data', 'orders', 'updatedAt') },

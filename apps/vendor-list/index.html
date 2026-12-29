@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#262262">
+<title>Vendor List · ASA</title>
+<link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+<script src="../../shared/asa-config.js"></script>
+<script src="../../shared/asa-cloud.js"></script>
+<script src="../../shared/asa-gate.js" data-app="vendors"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#262262;--grey:#E2E2E2;--ink:#1b1946;--muted:#6b6a86;--card:#fff;--line:#d3d3dc;--soft:#ecebf5;--red:#b42318;
+    --display:'Bebas Neue','Oswald','Arial Narrow',Impact,sans-serif;
+    --body:'Barlow',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  [hidden]{display:none!important}
+  body{background:var(--grey);color:var(--ink);font-family:var(--body);font-size:16px;-webkit-font-smoothing:antialiased}
+  button,input,select{font:inherit;color:inherit}
+  button{cursor:pointer;border:0;background:none}
+  a{color:inherit}
+  :focus-visible{outline:2px solid var(--navy);outline-offset:2px}
+  .wrap{max-width:860px;margin:0 auto;padding:0 20px}
+
+  header{background:var(--navy);color:var(--grey);padding:calc(18px + env(safe-area-inset-top)) 0 22px}
+  header :focus-visible{outline-color:#fff}
+  .top{display:flex;align-items:center;justify-content:space-between}
+  .top a{font-size:14px;font-weight:500;text-decoration:none;opacity:.85}
+  .top a:hover{opacity:1}
+  .top img{height:30px;filter:invert(.89);display:block}
+  .title{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-top:22px}
+  h1{font-family:var(--display);font-weight:400;font-size:42px;letter-spacing:1px;line-height:.95}
+  .title p{font-size:14px;opacity:.8;margin-top:6px}
+
+  .btn{padding:10px 16px;border-radius:10px;font-weight:600;font-size:15px;background:var(--soft);color:var(--navy);white-space:nowrap}
+  .btn:hover{background:#dfdeee}
+  .btn.main{background:var(--navy);color:#fff}
+  .btn.main:hover{background:#34307a}
+  .btn.danger{background:none;color:var(--red);padding-left:0}
+  .btn[disabled]{opacity:.6;cursor:wait}
+  header .btn{background:#fff}
+
+  .tools{display:flex;gap:10px;margin-top:20px}
+  .tools input{flex:1;min-width:0;background:#fff;border:1px solid transparent;border-radius:10px;padding:11px 14px;outline:0}
+  .tools input:focus{border-color:var(--navy)}
+  .seg{display:flex;background:#fff;border-radius:10px;padding:4px}
+  .seg button{padding:7px 14px;border-radius:7px;font-size:14px;font-weight:600;color:var(--muted)}
+  .seg button[aria-pressed=true]{background:var(--navy);color:#fff}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .chips button{padding:6px 13px;border-radius:999px;font-size:14px;font-weight:500;border:1px solid #c4c4cf;color:var(--muted)}
+  .chips button:hover{border-color:var(--navy);color:var(--navy)}
+  .chips button[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+  .chips .edit{border-color:transparent;text-decoration:underline;text-underline-offset:3px}
+
+  main{padding-bottom:90px!important}
+  section{margin-top:26px}
+  h2{font-family:var(--display);font-weight:400;font-size:23px;letter-spacing:1px;color:var(--navy);display:flex;align-items:baseline;gap:9px;margin-bottom:8px;overflow-wrap:anywhere}
+  h2 span{font:500 14px var(--body);letter-spacing:0;color:var(--muted)}
+  .list{background:var(--card);border-radius:14px;overflow:hidden}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;text-align:left;padding:15px 18px;border-bottom:1px solid #ececf1}
+  .row:last-child{border-bottom:0}
+  .row:hover{background:#f5f5f9}
+  .row:focus-visible{outline-offset:-3px}
+  .row b{font-weight:600;overflow-wrap:anywhere}
+  .row small{display:block;font-size:13.5px;color:var(--muted);margin-top:1px}
+  .stars{white-space:nowrap;font-size:17px;letter-spacing:1px;color:#d0d0db;flex:none}
+  .stars i{font-style:normal;color:var(--navy)}
+  .none{font-size:13.5px;color:var(--muted);flex:none}
+  .empty{text-align:center;color:var(--muted);padding:64px 20px;line-height:1.5}
+  .empty b{display:block;font:400 26px var(--display);letter-spacing:.8px;color:var(--navy);margin-bottom:4px}
+  .empty .btn{margin-top:18px}
+
+  dialog{border:0;border-radius:16px;padding:0;margin:auto;width:calc(100% - 32px);max-width:460px;max-height:calc(100dvh - 40px);color:var(--ink);box-shadow:0 20px 60px rgba(27,25,70,.3);overflow:auto}
+  dialog::backdrop{background:rgba(27,25,70,.45)}
+  .pane{padding:24px}
+  .head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+  .head h3{font-family:var(--display);font-weight:400;font-size:30px;letter-spacing:.6px;line-height:1.02;color:var(--navy);overflow-wrap:anywhere}
+  .x{font-size:26px;line-height:1;width:36px;height:36px;margin:-6px -8px 0 0;color:var(--muted);flex:none;border-radius:8px}
+  .cat{font-size:14px;color:var(--muted);margin-top:3px}
+  .rate{display:flex;align-items:center;margin:12px 0 16px -5px}
+  .rate button{font-size:30px;line-height:1;padding:4px 5px;color:#d0d0db}
+  .rate button.on{color:var(--navy)}
+  .rate span{font-size:13.5px;color:var(--muted);margin-left:8px}
+  dl{border-top:1px solid #ececf1}
+  dl div{display:flex;gap:14px;padding:12px 0;border-bottom:1px solid #ececf1}
+  dt{width:120px;flex:none;color:var(--muted);font-size:14.5px}
+  dd{font-weight:500;overflow-wrap:anywhere;min-width:0}
+  dd a{color:var(--navy);font-weight:600;text-underline-offset:3px}
+  dd.no{color:var(--muted);font-weight:400}
+  .acts{display:flex;gap:10px;margin-top:20px;justify-content:flex-end}
+  .acts .danger{margin-right:auto}
+
+  label{display:block;font-size:13.5px;font-weight:600;margin:14px 0 5px}
+  label em{font-style:normal;font-weight:400;color:var(--muted)}
+  .in{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;outline:0}
+  .in:focus{border-color:var(--navy);box-shadow:0 0 0 3px rgba(38,34,98,.12)}
+  #fNewCat{margin-top:8px}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+  .err{color:var(--red);font-size:14px;margin-top:12px}
+  .err:empty{display:none}
+  .crow{display:flex;gap:8px;margin-top:10px}
+  .crow .btn{padding:10px 12px}
+  .note{font-size:14px;color:var(--muted);line-height:1.45;margin-top:6px}
+  #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;font-size:14.5px;font-weight:500;padding:11px 18px;border-radius:10px;max-width:calc(100% - 32px);z-index:50}
+
+  @media (max-width:560px){
+    .wrap{padding:0 16px}
+    h1{font-size:36px}
+    .tools{flex-wrap:wrap}
+    .tools input{flex-basis:100%}
+    .in,.tools input{font-size:16px}
+    .seg{flex:1}.seg button{flex:1}
+    .two{grid-template-columns:1fr}
+    dt{width:104px}
+  }
+</style>
+</head>
+<body>
+
+<header><div class="wrap">
+  <div class="top"><a href="../../index.html">&larr; ASA Home</a><img src="../../assets/asa-mark.svg" alt="ASA"></div>
+  <div class="title">
+    <div><h1>Vendor List</h1><p>Outside companies for fabrication work</p></div>
+    <button class="btn" id="add">+ Add vendor</button>
+  </div>
+</div></header>
+
+<main class="wrap">
+  <div class="tools" id="tools" hidden>
+    <input id="q" type="search" placeholder="Search company or contact" aria-label="Search vendors" autocomplete="off">
+    <div class="seg" role="group" aria-label="Group vendors by">
+      <button data-view="cat" aria-pressed="true">Category</button><button data-view="rate" aria-pressed="false">Rating</button>
+    </div>
+  </div>
+  <div class="chips" id="chips"></div>
+  <div id="list"><div class="empty">Loading…</div></div>
+</main>
+
+<dialog id="dView" aria-labelledby="vName"><div class="pane" id="view"></div></dialog>
+
+<dialog id="dForm" aria-labelledby="fTitle"><form class="pane" id="form" novalidate>
+  <div class="head"><h3 id="fTitle">Add vendor</h3><button type="button" class="x" data-close aria-label="Close">&times;</button></div>
+  <label for="fName">Company name</label><input class="in" id="fName" autocomplete="off" maxlength="120">
+  <label for="fCat">Category</label><select class="in" id="fCat"></select>
+  <input class="in" id="fNewCat" placeholder="New category, e.g. Glass Works" aria-label="New category name" autocomplete="off" maxlength="60">
+  <div class="two">
+    <div><label for="fContact">Contact person</label><input class="in" id="fContact" autocomplete="off" maxlength="120"></div>
+    <div><label for="fWa">WhatsApp number</label><input class="in" id="fWa" type="tel" autocomplete="off" placeholder="050 123 4567" maxlength="40"></div>
+  </div>
+  <label for="fLoc">Google location <em>· paste the Maps link or type the address</em></label><input class="in" id="fLoc" autocomplete="off" maxlength="1000">
+  <div class="two">
+    <div><label for="fEmail">Email</label><input class="in" id="fEmail" type="email" autocomplete="off" maxlength="160"></div>
+    <div><label for="fTrn">TRN</label><input class="in" id="fTrn" inputmode="numeric" autocomplete="off" maxlength="40"></div>
+  </div>
+  <label for="fTerms">Payment terms</label><input class="in" id="fTerms" autocomplete="off" placeholder="e.g. Cash, 30 days credit, PDC" maxlength="200">
+  <div class="err" id="fErr" role="alert"></div>
+  <div class="acts"><button type="button" class="btn" data-close>Cancel</button><button class="btn main" id="fSave">Save</button></div>
+</form></dialog>
+
+<dialog id="dCats" aria-labelledby="cTitle"><div class="pane">
+  <div class="head"><h3 id="cTitle">Categories</h3><button type="button" class="x" data-close aria-label="Close">&times;</button></div>
+  <p class="note">Deleting a category keeps its vendors. They move to “No category”.</p>
+  <div id="cRows"></div>
+  <form class="crow" id="cAdd"><input class="in" id="cNew" placeholder="New category" aria-label="New category" autocomplete="off" maxlength="60"><button class="btn main">Add</button></form>
+  <div class="err" id="cErr" role="alert"></div>
+</div></dialog>
+
+<div id="toast" role="status" hidden></div>
+
+<script>
+/* ---------------------------------------------------------------------------
+   Cloud only, live on every open device:
+     apps/vendor-data/categories/{id}   { name }
+     apps/vendor-data/vendors/{id}      { name, cat, contact, whatsapp, location, email, trn, terms, rating 0-5 }
+   Admin only for now: 'vendors' is not in ASACloud.TOOLS, so nobody else can be
+   given it. To open it to others: add it there and widen the Firestore rule.
+   --------------------------------------------------------------------------- */
+const VAULT = 'vendor-data';
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const byName = (a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
+const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+let vendors = null, cats = null;             // null = not loaded yet
+const ui = { view: 'cat', cat: '', q: '', open: null, editing: null };
+
+const catOf = v => cats.find(c => c.id === v.cat);
+const catName = v => (catOf(v) || {}).name || 'No category';
+const rating = v => Math.min(5, Math.max(0, Math.round(+v.rating || 0)));
+const best = (a, b) => rating(b) - rating(a) || byName(a, b);
+
+/* ---------- links ---------- */
+// 050 123 4567, +971 50…, 00971 50… all become 97150…
+function waNumber(raw) {
+  let d = String(raw || '').replace(/\D/g, '');
+  if (d.startsWith('00')) d = d.slice(2);
+  else if (d.startsWith('0')) d = '971' + d.slice(1);
+  else if (/^5\d{8}$/.test(d)) d = '971' + d;
+  d = d.replace(/^9710/, '971');
+  return d.length >= 8 && d.length <= 15 ? d : '';
+}
+// A pasted link opens as it is; anything else is searched on Google Maps.
+function mapLink(raw) {
+  const t = String(raw || '').trim();
+  const m = t.match(/https?:\/\/\S+/i) || t.match(/^(?:maps\.app\.goo\.gl|goo\.gl|(?:www\.|maps\.)?google\.[a-z.]+)\/\S+/i);
+  if (m) return { href: /^http/i.test(m[0]) ? m[0] : 'https://' + m[0], text: 'Open in Google Maps' };
+  return { href: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(t), text: t };
+}
+
+/* ---------- list ---------- */
+const stars = v => { const r = rating(v);
+  return r ? `<span class="stars" role="img" aria-label="${r} out of 5 stars"><i>${'★'.repeat(r)}</i>${'★'.repeat(5 - r)}</span>` : '<span class="none">Not rated</span>'; };
+
+function render() {
+  if (!vendors || !cats) return;
+  if (ui.cat && !cats.some(c => c.id === ui.cat)) ui.cat = '';
+  $('tools').hidden = !vendors.length;
+  $('chips').innerHTML = (cats.length && vendors.length ? [{ id: '', name: 'All' }, ...cats].map(c =>
+      `<button data-cat="${esc(c.id)}" aria-pressed="${c.id === ui.cat}">${esc(c.name)}</button>`).join('') : '')
+    + `<button class="edit" data-cats>Edit categories</button>`;
+
+  if (!vendors.length) {
+    $('list').innerHTML = `<div class="empty"><b>No vendors yet</b>Add the first company you use for outside work.<br><button class="btn main" data-add>+ Add vendor</button></div>`;
+    return;
+  }
+  const q = ui.q.trim().toLowerCase();
+  const show = vendors.filter(v => (!ui.cat || v.cat === ui.cat)
+    && (!q || [v.name, v.contact, v.whatsapp, catName(v)].join(' ').toLowerCase().includes(q)));
+  const groups = ui.view === 'cat'
+    ? [...cats.map(c => [esc(c.name), show.filter(v => v.cat === c.id)]), ['No category', show.filter(v => !catOf(v))]]
+    : [5, 4, 3, 2, 1, 0].map(n => [n ? `${n} star${n > 1 ? 's' : ''}` : 'Not rated', show.filter(v => rating(v) === n)]);
+  $('list').innerHTML = groups.filter(g => g[1].length).map(([title, vs]) =>
+    `<section><h2>${title}<span>${vs.length}</span></h2><div class="list">${vs.sort(best).map(v => {
+      const sub = ui.view === 'cat' ? v.contact : catName(v);
+      return `<button class="row" data-id="${esc(v.id)}"><span><b>${esc(v.name)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span>${stars(v)}</button>`;
+    }).join('')}</div></section>`).join('') || '<div class="empty">No vendors match.</div>';
+}
+
+/* ---------- details ---------- */
+function renderView() {
+  if (!ui.open) return;
+  const v = vendors.find(x => x.id === ui.open);
+  if (!v) { $('dView').close(); return; }
+  const r = rating(v), wa = waNumber(v.whatsapp), map = v.location && mapLink(v.location);
+  const link = (href, text) => `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(text)}</a>`;
+  const line = (k, html) => `<div><dt>${k}</dt><dd${html ? '' : ' class="no"'}>${html || 'Not added'}</dd></div>`;
+  const focused = document.activeElement && document.activeElement.dataset.star;
+  $('view').innerHTML = `
+    <div class="head"><div><h3 id="vName">${esc(v.name)}</h3><div class="cat">${esc(catName(v))}</div></div>
+      <button class="x" data-close aria-label="Close">&times;</button></div>
+    <div class="rate" role="group" aria-label="Rating">${[1, 2, 3, 4, 5].map(n =>
+      `<button data-star="${n}" class="${n <= r ? 'on' : ''}" aria-pressed="${n === r}" aria-label="${n} star${n > 1 ? 's' : ''}">★</button>`).join('')}
+      <span>${r ? `${r} of 5` : 'Tap to rate'}</span></div>
+    <dl>
+      ${line('Contact', esc(v.contact))}
+      ${line('WhatsApp', v.whatsapp && (wa ? link('https://wa.me/' + wa, v.whatsapp) : esc(v.whatsapp)))}
+      ${line('Location', map && link(map.href, map.text))}
+      ${line('Email', v.email && `<a href="mailto:${esc(encodeURIComponent(v.email).replace(/%40/g, '@'))}">${esc(v.email)}</a>`)}
+      ${line('TRN', esc(v.trn))}
+      ${line('Payment terms', esc(v.terms))}
+    </dl>
+    <div class="acts"><button class="btn danger" data-del>Delete</button><button class="btn main" data-edit>Edit</button></div>`;
+  if (focused) $('view').querySelector(`[data-star="${focused}"]`).focus();
+}
+function openView(id) { ui.open = id; renderView(); if (!$('dView').open) $('dView').showModal(); }
+$('dView').addEventListener('close', () => { ui.open = null; });
+
+$('view').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const v = vendors.find(x => x.id === ui.open); if (!v) return;
+  if (b.dataset.star) {
+    const n = +b.dataset.star;                       // tapping the current rating again clears it
+    await tell(save(() => ASACloud.patch(VAULT, 'vendors', v.id, { rating: n === rating(v) ? 0 : n })));
+  } else if ('edit' in b.dataset) { $('dView').close(); openForm(v); }
+  else if ('del' in b.dataset) {
+    if (!confirm(`Delete “${v.name}” from the Vendor List? This cannot be undone.`)) return;
+    if (await tell(save(() => ASACloud.remove(VAULT, 'vendors', v.id)))) toast('Vendor deleted');
+  }
+});
+
+/* ---------- add / edit ---------- */
+const FIELDS = { fName: 'name', fContact: 'contact', fWa: 'whatsapp', fLoc: 'location', fEmail: 'email', fTrn: 'trn', fTerms: 'terms' };
+function openForm(v) {
+  if (!vendors || !cats) return;
+  ui.editing = v ? v.id : null;
+  $('fTitle').textContent = v ? 'Edit vendor' : 'Add vendor';
+  for (const [el, k] of Object.entries(FIELDS)) $(el).value = v ? v[k] || '' : '';
+  const cur = v ? (catOf(v) || {}).id || '' : ui.cat;
+  $('fCat').innerHTML = `<option value="">No category</option>` + cats.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')
+    + `<option value="+">+ New category…</option>`;
+  $('fCat').value = cur || (!v && !cats.length ? '+' : '');
+  $('fNewCat').value = ''; $('fNewCat').hidden = $('fCat').value !== '+';
+  $('fErr').textContent = '';
+  $('dForm').showModal(); $('fName').focus();
+}
+$('fCat').onchange = () => { $('fNewCat').hidden = $('fCat').value !== '+'; if (!$('fNewCat').hidden) $('fNewCat').focus(); };
+
+$('form').onsubmit = async e => {
+  e.preventDefault();
+  if ($('fSave').disabled) return;
+  const d = {};
+  for (const [el, k] of Object.entries(FIELDS)) d[k] = $(el).value.trim();
+  const bad = (msg, el) => { $('fErr').textContent = msg; $(el).focus(); };
+  if (!d.name) return bad('Enter the company name.', 'fName');
+  if (d.whatsapp && !waNumber(d.whatsapp)) return bad('Check the WhatsApp number. Use 050 123 4567, or +country code for other countries.', 'fWa');
+  if (d.email && !/^\S+@\S+\.\S+$/.test(d.email)) return bad('Check the email address.', 'fEmail');
+  if (vendors.some(v => v.id !== ui.editing && same(v.name, d.name))) return bad(`“${d.name}” is already in the list.`, 'fName');
+  d.cat = $('fCat').value;
+  let newCat = null;
+  if (d.cat === '+') {
+    const name = $('fNewCat').value.trim();
+    if (!name) return bad('Type a name for the new category, or choose “No category”.', 'fNewCat');
+    const old = cats.find(c => same(c.name, name));
+    if (!old) newCat = { id: uid(), name };
+    d.cat = (old || newCat).id;
+  }
+  const id = ui.editing || uid();
+  $('fSave').disabled = true; $('fSave').textContent = 'Saving…'; $('fErr').textContent = '';
+  const err = await save(async () => {
+    if (newCat) await ASACloud.put(VAULT, 'categories', newCat.id, { name: newCat.name });
+    if (ui.editing) await ASACloud.patch(VAULT, 'vendors', id, d);
+    else await ASACloud.put(VAULT, 'vendors', id, { ...d, rating: 0, created: Date.now() });
+  });
+  $('fSave').disabled = false; $('fSave').textContent = 'Save';
+  if (err) { $('fErr').textContent = err; return; }
+  $('dForm').close(); toast('Saved');
+  if (vendors.some(v => v.id === id)) openView(id);     // straight to the details, where the stars are
+};
+
+/* ---------- categories ---------- */
+function renderCats() {
+  const typing = document.activeElement;
+  if (typing && typing.closest && typing.closest('#cRows') && typing.tagName === 'INPUT') return;   // don't wipe a name being typed
+  $('cRows').innerHTML = cats.map(c => `<form class="crow" data-id="${esc(c.id)}">
+    <input class="in" value="${esc(c.name)}" aria-label="Category name" autocomplete="off" maxlength="60">
+    <button class="btn">Rename</button><button type="button" class="btn danger" data-delcat aria-label="Delete ${esc(c.name)}">Delete</button></form>`).join('');
+}
+$('cRows').addEventListener('submit', async e => {
+  e.preventDefault();
+  const id = e.target.dataset.id, name = e.target.querySelector('input').value.trim();
+  const c = cats.find(x => x.id === id); if (!c || c.name === name) return;
+  if (!name) { $('cErr').textContent = 'Enter a category name.'; return; }
+  if (cats.some(x => x.id !== id && same(x.name, name))) { $('cErr').textContent = `“${name}” already exists.`; return; }
+  document.activeElement.blur();
+  $('cErr').textContent = await save(() => ASACloud.patch(VAULT, 'categories', id, { name })) || '';
+  if (!$('cErr').textContent) toast('Category renamed');
+});
+$('cRows').addEventListener('click', async e => {
+  if (!e.target.closest('[data-delcat]')) return;
+  const c = cats.find(x => x.id === e.target.closest('form').dataset.id); if (!c) return;
+  const n = vendors.filter(v => v.cat === c.id).length;
+  if (!confirm(`Delete the category “${c.name}”?` + (n ? ` Its ${n} vendor${n > 1 ? 's' : ''} will move to “No category”.` : ''))) return;
+  $('cErr').textContent = await save(() => ASACloud.remove(VAULT, 'categories', c.id)) || '';
+});
+$('cAdd').onsubmit = async e => {
+  e.preventDefault();
+  const name = $('cNew').value.trim(); if (!name) return;
+  if (cats.some(c => same(c.name, name))) { $('cErr').textContent = `“${name}” already exists.`; return; }
+  $('cNew').value = '';
+  const err = await save(() => ASACloud.put(VAULT, 'categories', uid(), { name }));
+  $('cErr').textContent = err || '';
+  if (err && !$('cNew').value) $('cNew').value = name;
+};
+
+/* ---------- page controls ---------- */
+$('add').onclick = () => openForm();
+$('q').oninput = () => { ui.q = $('q').value; render(); };
+document.addEventListener('click', e => {
+  const t = e.target;
+  if (t.tagName === 'DIALOG' && t.id !== 'dForm') { t.close(); return; }      // click outside (not while filling the form)
+  const b = t.closest('button'); if (!b) return;
+  if ('close' in b.dataset) b.closest('dialog').close();
+  else if ('add' in b.dataset) openForm();
+  else if ('cats' in b.dataset) { $('cErr').textContent = ''; $('cNew').value = ''; renderCats(); $('dCats').showModal(); }
+  else if ('cat' in b.dataset) { ui.cat = b.dataset.cat; render(); }
+  else if (b.dataset.view) {
+    ui.view = b.dataset.view; render();
+    document.querySelectorAll('[data-view]').forEach(x => x.setAttribute('aria-pressed', x === b));
+  } else if (b.classList.contains('row')) openView(b.dataset.id);
+});
+let toastT;
+function toast(msg) { $('toast').textContent = msg; $('toast').hidden = false; clearTimeout(toastT); toastT = setTimeout(() => $('toast').hidden = true, 2800); }
+
+/* ---------- cloud ---------- */
+const explain = e => /permission-denied/.test(String(e && e.code))
+  ? 'The cloud refused access. The Vendor List rules may not be published in Firebase yet.' : ASACloud.friendly(e);
+// Runs a write. Returns '' when the cloud confirmed it, otherwise the message to show.
+// (Firebase waits silently while the internet is down, hence the time limit.)
+async function save(fn) {
+  if (!navigator.onLine) return 'No internet connection. Nothing was saved.';
+  let t;
+  try {
+    await Promise.race([fn(), new Promise((_, no) => { t = setTimeout(() => no(Object.assign(new Error(
+      'The cloud has not confirmed this yet. Keep this page open and check your internet.'), { code: 'asa/slow' })), 20000); })]);
+    return '';
+  } catch (e) { return explain(e); } finally { clearTimeout(t); }
+}
+async function tell(p) { const err = await p; if (err) alert(err); return !err; }
+
+function failed(e) {
+  $('list').innerHTML = `<div class="empty"><b>Could not open the list</b>${esc(explain(e))}<br><button class="btn main" onclick="location.reload()">Try again</button></div>`;
+  $('tools').hidden = true; $('chips').innerHTML = ''; vendors = cats = null;
+}
+ASAGate.ready.then(async () => {
+  try {
+    const { sdk, db } = await ASACloud.raw();
+    const live = (coll, set) => sdk.onSnapshot(sdk.collection(db, 'apps', VAULT, coll), { includeMetadataChanges: true }, snap => {
+      if (snap.metadata.fromCache && snap.empty) {     // offline looks like "empty": don't believe it
+        if (!vendors || !cats) $('list').innerHTML = '<div class="empty">Waiting for the cloud…</div>';
+        return;
+      }
+      set(snap.docs.map(d => ({ ...d.data(), id: d.id, name: String(d.data().name || 'Unnamed') })).sort(byName));
+      if (!vendors || !cats) return;
+      render(); renderView(); if ($('dCats').open) renderCats();
+    }, failed);
+    live('categories', x => cats = x);
+    live('vendors', x => vendors = x);
+  } catch (e) { failed(e); }
+});
+</script>
+</body>
+</html>

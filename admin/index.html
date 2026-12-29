@@ -98,7 +98,7 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;
 const when = ts => { const d = ASACloud.toDate(ts); return d ? d.toLocaleString('en-GB', { dateStyle:'medium', timeStyle:'short', timeZone:'Asia/Dubai' }) : '—'; };
 const TOOLS = ASACloud.TOOLS;
 const TOOL_NAME = Object.fromEntries(TOOLS.map(t => [t.id, t.name]));
-const APP_NAMES = { ...TOOL_NAME, home: 'ASA Home', admin: 'Admin', 'sheet-rate': 'Sheet Rate Calculator' };
+const APP_NAMES = { ...TOOL_NAME, home: 'ASA Home', admin: 'Admin', 'sheet-rate': 'Sheet Rate Calculator', vendors: 'Vendor List' };
 let people = [], devices = [];
 
 function only(title, msg) {
