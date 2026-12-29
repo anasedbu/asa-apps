@@ -188,6 +188,7 @@ const APPS = [
   { name:"Team Portal",           about:"Weekly to-do list, weekly report and free-time schedule, for the people the admin picks.", group:"Team", icon:"team", link:"apps/team-portal/index.html", store:"Private · Cloud" },
 
   // Finance
+  { name:"Bank Documents",        about:"All ASA bank documents in one place. Approved people can view; only the admin uploads.", group:"Finance", icon:"bank", link:"apps/bank-documents/index.html", store:"Approved people · Cloud" },
   { name:"STL Payment Tracker",   about:"Short-term loan maturities with bank confirmations. Approved devices only.", group:"Finance", icon:"cash", link:"apps/stl/index.html", store:"Approved devices · Cloud" },
 ];
 
@@ -210,6 +211,7 @@ const ICONS = {
   compare:'<path d="M12 3v18M5 7h14"/><path d="M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z"/>',
   team:   '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M15.5 14.2c3 .2 5.5 2.6 5.5 5.8"/>',
   cash:   '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9v0M18 15v0"/>',
+  bank:   '<path d="M3 9.5 12 4l9 5.5zM3 20h18M6 10v7M10 10v7M14 10v7M18 10v7"/>',
   star:   '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z"/>',
   app:    '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
 };
@@ -228,7 +230,7 @@ const TILE_TOOL = {
   'apps/stock/index.html': 'stock', 'apps/stock-costing/index.html': 'costing',
   'apps/procurement/index.html': 'procurement', 'apps/stl/index.html': 'stl',
   'apps/incoming-material/index.html': 'incoming-material', 'apps/team-portal/index.html': 'team-portal',
-  'apps/vendor-list/index.html': 'vendors'
+  'apps/vendor-list/index.html': 'vendors', 'apps/bank-documents/index.html': 'bank-docs'
 };
 // The admin sees everything (including "Coming soon"); everyone else only the tools they have.
 function canSee(a) {

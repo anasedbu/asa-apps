@@ -73,7 +73,8 @@
     { id: 'stock', name: 'Stock Inventory' }, { id: 'costing', name: 'Stock Costing' }, { id: 'procurement', name: 'Procurement' },
     { id: 'incoming-material', name: 'Incoming Material' },
     { id: 'team-portal', name: 'Team Portal' },
-    { id: 'stl', name: 'STL Payments' }
+    { id: 'stl', name: 'STL Payments' },
+    { id: 'bank-docs', name: 'Bank Documents' }
   ];
   const OPEN_TOOLS = ['sheet-rate', 'home'];
   // Someone whose only tool is the Team Portal sees nothing else (not even the open tools).

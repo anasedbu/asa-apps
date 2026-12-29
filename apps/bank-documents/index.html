@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#262262">
+<title>Bank Documents · ASA</title>
+<link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+<script src="../../shared/asa-config.js"></script>
+<script src="../../shared/asa-cloud.js"></script>
+<script src="../../shared/asa-gate.js" data-app="bank-docs"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#262262;--grey:#E2E2E2;--ink:#1b1946;--muted:#6b6a86;--card:#fff;--line:#d3d3dc;--soft:#ecebf5;--red:#b42318;
+    --display:'Bebas Neue','Oswald','Arial Narrow',Impact,sans-serif;
+    --body:'Barlow',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  [hidden]{display:none!important}
+  body{background:var(--grey);color:var(--ink);font-family:var(--body);font-size:16px;-webkit-font-smoothing:antialiased}
+  button,input{font:inherit;color:inherit}
+  button{cursor:pointer;border:0;background:none}
+  :focus-visible{outline:2px solid var(--navy);outline-offset:2px}
+  .wrap{max-width:860px;margin:0 auto;padding:0 20px}
+
+  header{background:var(--navy);color:var(--grey);padding:calc(18px + env(safe-area-inset-top)) 0 22px}
+  header :focus-visible{outline-color:#fff}
+  .top{display:flex;align-items:center;justify-content:space-between}
+  .top a{color:inherit;font-size:14px;font-weight:500;text-decoration:none;opacity:.85}
+  .top a:hover{opacity:1}
+  .top img{height:30px;filter:invert(.89);display:block}
+  .title{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-top:22px;min-height:62px}
+  h1{font-family:var(--display);font-weight:400;font-size:42px;letter-spacing:1px;line-height:.95}
+  .title p{font-size:14px;opacity:.8;margin-top:6px}
+
+  .btn{padding:10px 16px;border-radius:10px;font-weight:600;font-size:15px;background:var(--soft);color:var(--navy);white-space:nowrap}
+  .btn:hover{background:#dfdeee}
+  .btn.main{background:var(--navy);color:#fff}
+  .btn.main:hover{background:#34307a}
+  .btn.danger{background:none;color:var(--red);padding-left:0}
+  .btn[disabled]{opacity:.6;cursor:wait}
+  header .btn{background:#fff}
+
+  main{padding-top:20px!important;padding-bottom:90px!important}
+  .in{width:100%;padding:11px 14px;border:1px solid var(--line);border-radius:10px;background:#fff;outline:0}
+  .in:focus{border-color:var(--navy);box-shadow:0 0 0 3px rgba(38,34,98,.12)}
+  #q{border-color:transparent;margin-bottom:14px}
+  .list{background:var(--card);border-radius:14px;overflow:hidden}
+  .row{display:flex;align-items:center;border-bottom:1px solid #ececf1}
+  .row:last-child{border-bottom:0}
+  .row:hover{background:#f5f5f9}
+  .open{flex:1;min-width:0;display:flex;align-items:center;gap:14px;text-align:left;padding:15px 18px}
+  .open:focus-visible{outline-offset:-3px}
+  .kind{flex:none;width:46px;padding:5px 0;text-align:center;border-radius:7px;background:var(--soft);color:var(--navy);font-size:12px;font-weight:600}
+  .open b{display:block;font-weight:600;overflow-wrap:anywhere}
+  .open small{display:block;font-size:13.5px;color:var(--muted);margin-top:1px}
+  .edit{flex:none;padding:10px 18px;font-size:14.5px;font-weight:600;color:var(--muted)}
+  .edit:hover{color:var(--navy)}
+  .empty{text-align:center;color:var(--muted);padding:64px 20px;line-height:1.5}
+  .empty b{display:block;font:400 26px var(--display);letter-spacing:.8px;color:var(--navy);margin-bottom:4px}
+  .empty .btn{margin-top:18px}
+
+  dialog{border:0;border-radius:16px;margin:auto;padding:24px;width:calc(100% - 32px);max-width:460px;max-height:calc(100dvh - 40px);color:var(--ink);box-shadow:0 20px 60px rgba(27,25,70,.3);overflow:auto}
+  dialog::backdrop{background:rgba(27,25,70,.45)}
+  h2{font-family:var(--display);font-weight:400;font-size:30px;letter-spacing:.6px;line-height:1.02;color:var(--navy)}
+  .note{font-size:14px;color:var(--muted);line-height:1.45;margin-top:4px}
+  label{display:block;font-size:13.5px;font-weight:600;margin:16px 0 5px}
+  .file{font-size:13px;color:var(--muted);margin-top:5px;overflow-wrap:anywhere}
+  .err{color:var(--red);font-size:14px;margin-top:14px;white-space:pre-line}
+  .err:empty{display:none}
+  .acts{display:flex;gap:10px;margin-top:22px;justify-content:flex-end}
+  .acts .danger{margin-right:auto}
+  progress{width:100%;height:8px;margin-top:18px;accent-color:var(--navy)}
+  #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;font-size:14.5px;font-weight:500;padding:11px 18px;border-radius:10px;max-width:calc(100% - 32px);z-index:50}
+
+  @media (max-width:560px){
+    .wrap{padding:0 16px}
+    h1{font-size:36px}
+    .open{padding:14px 0 14px 14px;gap:12px}
+    .edit{padding:14px}
+  }
+</style>
+</head>
+<body>
+
+<header><div class="wrap">
+  <div class="top"><a href="../../index.html">&larr; ASA Home</a><img src="../../assets/asa-mark.svg" alt="ASA"></div>
+  <div class="title">
+    <div><h1>Bank Documents</h1><p id="count">&nbsp;</p></div>
+    <button class="btn" id="add" hidden>+ Upload</button>
+  </div>
+</div></header>
+
+<main class="wrap">
+  <input class="in" id="q" type="search" placeholder="Search documents" aria-label="Search documents" autocomplete="off" hidden>
+  <div id="list"><div class="empty">Loading…</div></div>
+</main>
+
+<input type="file" id="pick" multiple hidden accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx,.csv">
+
+<dialog id="dUp" aria-labelledby="uTitle"><form id="upForm" novalidate>
+  <h2 id="uTitle">Upload</h2><p class="note">Give each document a title your team will recognise.</p>
+  <div id="upRows"></div>
+  <progress id="upBar" max="1" value="0" aria-label="Upload progress" hidden></progress>
+  <div class="err" id="upErr" role="alert"></div>
+  <div class="acts"><button type="button" class="btn" id="upCancel">Cancel</button><button class="btn main" id="upGo">Upload</button></div>
+</form></dialog>
+
+<dialog id="dEdit" aria-labelledby="eHead"><form id="edForm" novalidate>
+  <h2 id="eHead">Edit document</h2>
+  <label for="eTitle">Title</label><input class="in" id="eTitle" autocomplete="off" maxlength="160">
+  <div class="file" id="eFile"></div>
+  <div class="err" id="eErr" role="alert"></div>
+  <div class="acts"><button type="button" class="btn danger" id="eDel">Delete</button><button type="button" class="btn" id="eCancel">Cancel</button><button class="btn main" id="eSave">Save</button></div>
+</form></dialog>
+
+<div id="toast" role="status" hidden></div>
+
+<script>
+/* ---------------------------------------------------------------------------
+   Cloud only. Nothing is kept on the device.
+     apps/bk-data/docs/{id}        { title, name, ext, size, chunks, created }
+     apps/bk-data/files/{id}_{n}   { data } the file as base64, in pieces of up to 900,000 characters
+   The pieces are written first and the docs record last, so a half-finished
+   upload never shows in the list.
+   Who sees it: people ticked for "Bank Documents" on the Admin page (view only).
+   Only the admin uploads, renames and deletes. The Firestore rules enforce both.
+   --------------------------------------------------------------------------- */
+const VAULT = 'bk-data', CHUNK = 900000, MAX_MB = 20;
+const TYPES = {   // view: opens in the browser. Everything else downloads.
+  pdf: { mime: 'application/pdf', view: 1 }, jpg: { mime: 'image/jpeg', view: 1 }, jpeg: { mime: 'image/jpeg', view: 1 },
+  png: { mime: 'image/png', view: 1 }, webp: { mime: 'image/webp', view: 1 },
+  doc: { mime: 'application/msword' }, docx: { mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' },
+  xls: { mime: 'application/vnd.ms-excel' }, xlsx: { mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' },
+  csv: { mime: 'text/csv' }
+};
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const extOf = n => (String(n).match(/\.([a-z0-9]+)$/i) || ['', ''])[1].toLowerCase();
+const sizeText = b => b < 1e6 ? Math.max(1, Math.round(b / 1e3)) + ' KB' : (b / 1e6).toFixed(1) + ' MB';
+const dateText = t => t ? new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Dubai' }) : '';
+
+let docs = null, admin = false, picked = [], editing = null, busy = false;
+
+/* ---------- list ---------- */
+function render() {
+  if (!docs) return;
+  const q = $('q').value.trim().toLowerCase();
+  $('q').hidden = !docs.length;
+  $('count').textContent = `${docs.length} document${docs.length === 1 ? '' : 's'}`;
+  if (!docs.length) {
+    $('list').innerHTML = `<div class="empty"><b>No documents yet</b>${admin ? 'Upload the first one: PDF, photo, Word or Excel.<br><button class="btn main" data-add>+ Upload</button>' : 'The admin has not uploaded anything yet.'}</div>`;
+    return;
+  }
+  const show = docs.filter(d => !q || (d.title + ' ' + d.name).toLowerCase().includes(q));
+  $('list').innerHTML = show.length ? `<div class="list">${show.map(d => `<div class="row">
+      <button class="open" data-open="${esc(d.id)}"><span class="kind">${esc(String(d.ext || 'file').toUpperCase())}</span>
+        <span><b>${esc(d.title)}</b><small>${esc([dateText(d.created), sizeText(d.size || 0)].filter(Boolean).join(' · '))}</small></span></button>
+      ${admin ? `<button class="edit" data-edit="${esc(d.id)}" aria-label="Edit ${esc(d.title)}">Edit</button>` : ''}</div>`).join('')}</div>`
+    : '<div class="empty">No documents match.</div>';
+}
+$('q').oninput = render;
+$('list').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if ('add' in b.dataset) $('pick').click();
+  else if (b.dataset.open) openDoc(docs.find(d => d.id === b.dataset.open), b);
+  else if (b.dataset.edit) openEdit(docs.find(d => d.id === b.dataset.edit));
+});
+
+/* ---------- open ---------- */
+async function openDoc(d, btn) {
+  if (!d || btn.disabled) return;
+  const type = TYPES[d.ext] || { mime: 'application/octet-stream' };
+  // The tab must open during the click itself, or the browser blocks it as a pop-up.
+  const tab = type.view ? window.open('', '_blank') : null;
+  if (tab) { tab.document.title = d.title; tab.document.body.textContent = 'Opening…'; tab.document.body.style.cssText = 'font:16px system-ui;padding:24px;color:#6b6a86'; }
+  btn.disabled = true; toast('Opening…', true);
+  try {
+    if (!navigator.onLine) throw Object.assign(new Error('No internet connection.'), { code: 'asa/offline' });
+    const parts = await limit(Promise.all(Array.from({ length: d.chunks }, (_, i) => ASACloud.get(VAULT, 'files', d.id + '_' + i))), 120000);
+    if (!parts.length || parts.some(p => !p)) throw Object.assign(new Error('Part of this file is missing in the cloud.'), { code: 'asa/part' });
+    const bin = Uint8Array.from(atob(parts.map(p => p.data).join('')), c => c.charCodeAt(0));
+    const url = URL.createObjectURL(new Blob([bin], { type: type.mime }));
+    if (tab && !tab.closed) tab.location.replace(url);
+    else { const a = document.createElement('a'); a.href = url; a.download = d.title.replace(/[\\/:*?"<>|]+/g, '-') + '.' + d.ext; a.click(); }
+    setTimeout(() => URL.revokeObjectURL(url), 10 * 60000);
+    $('toast').hidden = true;
+  } catch (e) { if (tab) tab.close(); toast('Could not open it. ' + explain(e)); }
+  finally { btn.disabled = false; }
+}
+
+/* ---------- upload (admin) ---------- */
+$('add').onclick = () => $('pick').click();
+$('pick').onchange = () => {
+  const files = [...$('pick').files]; $('pick').value = '';
+  if (!files.length) return;
+  const bad = [];
+  picked = files.filter(f => {
+    const why = !TYPES[extOf(f.name)] ? 'this kind of file is not supported' : !f.size ? 'the file is empty' : f.size > MAX_MB * 1e6 ? `larger than ${MAX_MB} MB` : '';
+    if (why) bad.push(`${f.name}: ${why}.`);
+    return !why;
+  }).map(file => ({ file, id: uid() }));
+  $('upErr').textContent = bad.length ? 'Left out:\n' + bad.join('\n') : '';
+  $('upBar').hidden = true; $('upGo').hidden = !picked.length;
+  drawPicked();
+  $('dUp').showModal();
+  const first = $('upRows').querySelector('input'); if (first) { first.focus(); first.select(); }
+};
+function drawPicked() {
+  $('upRows').innerHTML = picked.map(p => `<div><label for="t_${p.id}">Title</label>
+    <input class="in" id="t_${p.id}" maxlength="160" autocomplete="off" value="${esc(p.title ?? p.file.name.replace(/\.[^.]+$/, ''))}">
+    <div class="file">${esc(p.file.name)} · ${sizeText(p.file.size)}</div></div>`).join('');
+}
+const b64 = f => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result.slice(r.result.indexOf(',') + 1)); r.onerror = () => rej(new Error('This file could not be read.')); r.readAsDataURL(f); });
+
+async function sendOne(p, step) {
+  const data = await b64(p.file), n = Math.ceil(data.length / CHUNK), sent = [];
+  try {
+    for (let i = 0; i < n; i++) {
+      sent.push(`${p.id}_${i}`);
+      await limit(ASACloud.put(VAULT, 'files', `${p.id}_${i}`, { data: data.slice(i * CHUNK, (i + 1) * CHUNK) }), 120000);
+      step((i + 1) / n);
+    }
+    await limit(ASACloud.put(VAULT, 'docs', p.id, { title: p.title, name: p.file.name, ext: extOf(p.file.name), size: p.file.size, chunks: n, created: Date.now() }), 60000);
+  } catch (e) {
+    limit(ASACloud.removeMany(VAULT, 'docs', [p.id]), 60000).catch(() => {});       // in case a slow write still lands
+    limit(ASACloud.removeMany(VAULT, 'files', sent), 60000).catch(() => {});
+    p.id = uid();                                                                  // a retry starts clean
+    throw e;
+  }
+}
+$('upForm').onsubmit = async e => {
+  e.preventDefault();
+  if (busy || !picked.length) return;
+  for (const p of picked) {
+    p.title = $('t_' + p.id).value.trim();
+    if (!p.title) { $('upErr').textContent = 'Every document needs a title.'; $('t_' + p.id).focus(); return; }
+  }
+  if (!navigator.onLine) { $('upErr').textContent = 'No internet connection. Nothing was uploaded.'; return; }
+  busy = true; $('upErr').textContent = ''; $('upBar').hidden = false; $('upBar').value = 0;
+  $('upGo').disabled = $('upCancel').disabled = true; $('upGo').textContent = 'Uploading…';
+  $('upRows').querySelectorAll('input').forEach(i => i.disabled = true);
+  const total = picked.reduce((s, p) => s + p.file.size, 0), count = picked.length;
+  let before = 0, err = null;
+  while (picked.length && !err) {
+    const p = picked[0];
+    try { await sendOne(p, f => $('upBar').value = (before + p.file.size * f) / total); before += p.file.size; picked.shift(); }
+    catch (x) { err = x; }
+  }
+  busy = false; $('upGo').disabled = $('upCancel').disabled = false; $('upGo').textContent = 'Upload';
+  if (err) {
+    const done = count - picked.length;
+    $('upBar').hidden = true; drawPicked();
+    $('upErr').textContent = `${done ? `${done} of ${count} uploaded. ` : ''}“${picked[0].title}” was not uploaded. ${explain(err)}`;
+    return;
+  }
+  $('dUp').close(); toast(count > 1 ? `${count} documents uploaded` : 'Document uploaded');
+};
+$('upCancel').onclick = () => $('dUp').close();
+$('dUp').addEventListener('cancel', e => { if (busy) e.preventDefault(); });
+window.addEventListener('beforeunload', e => { if (busy) e.preventDefault(); });
+
+/* ---------- rename / delete (admin) ---------- */
+function openEdit(d) {
+  if (!d || !admin) return;
+  editing = d; $('eTitle').value = d.title; $('eFile').textContent = `${d.name} · ${sizeText(d.size || 0)}`; $('eErr').textContent = '';
+  $('dEdit').showModal();
+}
+$('eCancel').onclick = () => $('dEdit').close();
+async function change(fn, doneText) {
+  if (!navigator.onLine) { $('eErr').textContent = 'No internet connection. Nothing was changed.'; return; }
+  $('eSave').disabled = $('eDel').disabled = true; $('eErr').textContent = '';
+  try { await limit(fn(), 30000); $('dEdit').close(); toast(doneText); }
+  catch (e) { $('eErr').textContent = explain(e); }
+  finally { $('eSave').disabled = $('eDel').disabled = false; }
+}
+$('edForm').onsubmit = e => {
+  e.preventDefault();
+  const title = $('eTitle').value.trim(), id = editing.id;
+  if (!title) { $('eErr').textContent = 'Enter a title.'; return; }
+  change(() => ASACloud.patch(VAULT, 'docs', id, { title }), 'Saved');
+};
+$('eDel').onclick = () => {
+  const d = editing;
+  if (!confirm(`Delete “${d.title}” for everyone? This cannot be undone.`)) return;
+  change(async () => {                                   // the record and all its pieces go together, or not at all
+    const { sdk, db } = await ASACloud.raw(), b = sdk.writeBatch(db);
+    b.delete(sdk.doc(db, 'apps', VAULT, 'docs', d.id));
+    for (let i = 0; i < d.chunks; i++) b.delete(sdk.doc(db, 'apps', VAULT, 'files', d.id + '_' + i));
+    await b.commit();
+  }, 'Document deleted');
+};
+
+/* ---------- helpers + cloud ---------- */
+let toastT;
+function toast(msg, stay) { $('toast').textContent = msg; $('toast').hidden = false; clearTimeout(toastT); if (!stay) toastT = setTimeout(() => $('toast').hidden = true, 4000); }
+// Firebase waits silently while the internet is down, hence a time limit on everything.
+function limit(p, ms) {
+  let t;
+  return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(Object.assign(new Error('The cloud did not answer in time. Check your internet and try again.'), { code: 'asa/slow' })), ms); })]).finally(() => clearTimeout(t));
+}
+function explain(e) {
+  const c = String((e && e.code) || '');
+  if (c.includes('permission-denied')) return admin ? 'The cloud refused access.' : 'The cloud refused access. Ask the admin to check your access to Bank Documents.';
+  if (c.includes('resource-exhausted')) return 'The free cloud limit has been reached. Check Storage on the Admin page.';
+  return ASACloud.friendly(e);
+}
+function failed(e) {
+  docs = null; $('q').hidden = $('add').hidden = true; $('count').innerHTML = '&nbsp;';
+  $('list').innerHTML = `<div class="empty"><b>Could not open the list</b>${esc(explain(e))}<br><button class="btn main" onclick="location.reload()">Try again</button></div>`;
+}
+ASAGate.ready.then(async () => {
+  admin = ASACloud.isAdmin();
+  try {
+    const { sdk, db } = await ASACloud.raw();
+    ASACloud.add('bank-docs', 'access', { devId: ASACloud.deviceId() }).catch(() => {});      // "Who opened which tool" on the Admin page
+    sdk.onSnapshot(sdk.collection(db, 'apps', VAULT, 'docs'), { includeMetadataChanges: true }, snap => {
+      if (snap.metadata.fromCache && snap.empty) {       // offline looks like "empty": don't believe it
+        if (!docs) $('list').innerHTML = '<div class="empty">Waiting for the cloud…</div>';
+        return;
+      }
+      docs = snap.docs.map(x => ({ ...x.data(), id: x.id, title: String(x.data().title || 'Untitled') })).sort((a, b) => (b.created || 0) - (a.created || 0));
+      $('add').hidden = !admin; render();
+    }, failed);
+  } catch (e) { failed(e); }
+});
+</script>
+</body>
+</html>

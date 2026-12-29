@@ -53,6 +53,7 @@
       { c: 'apps/tp-data/rubricpdf', big: 1, part: () => 'apps/tp-data/settings/rubric' },
       ...['reports', 'todos', 'checks', 'schedules', 'settings'].map(x => ({ c: 'apps/tp-data/' + x }))] },
     { id: 'stl', name: 'STL Payments', colls: pdfSet('stl-data', 'stls', '_u') },
+    { id: 'bank-docs', name: 'Bank Documents', colls: [{ c: 'apps/bk-data/files', big: 1, part: id => `apps/bk-data/docs/${cut(id)}` }, { c: 'apps/bk-data/docs' }] },
     { id: 'logs', name: 'Visit & change logs', log: true, colls: [
       ...C.TOOLS.map(t => ({ c: `apps/${t.id}/access` })), { c: 'apps/material-tracker/activity' }] }
   ];
